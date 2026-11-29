@@ -60,6 +60,7 @@
       execWheelOnly = true;
     };
     run0 = {
+      enable = true;
       enableSudoAlias = true;
       wheelNeedsPassword = false;
     };

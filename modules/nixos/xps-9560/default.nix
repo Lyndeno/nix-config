@@ -16,6 +16,8 @@ in {
         disabledModules = [
           intelModule
         ];
+        # The nvidia variant re-imports the Intel GPU module with the Gen12+ runtime; Kaby Lake needs legacy.
+        hardware.intelgpu.computeRuntime = "legacy";
         hardware.nvidia = {
           modesetting.enable = true;
           open = false;

@@ -1,6 +1,7 @@
 # meta.description = "Developer tooling and language servers"
 {
   config,
+  lib,
   pkgs,
   ...
 }: {
@@ -49,6 +50,9 @@
     };
     opencode = {
       enable = true;
+      # stylix still themes via tui.json, which OpenCode 2 ignores; set it in cli.json instead.
+      tui = lib.mkForce {};
+      cli.theme.name = "stylix";
       settings = {
         provider = {
           laptop = {

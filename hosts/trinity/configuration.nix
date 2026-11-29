@@ -121,10 +121,7 @@ in {
   boot = {
     loader.grub.enable = false;
     loader.systemd-boot.enable = true;
-    initrd.systemd = {
-      enable = true;
-      emergencyAccess = true;
-    };
+    initrd.systemd.emergencyAccess = true;
 
     kernelParams = [
       "8250.nr_uarts=1"
