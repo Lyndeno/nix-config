@@ -72,6 +72,24 @@
                   output = 16384;
                 };
               };
+              "qwen3.6-35b-a3b" = {
+                name = "qwen3.6-35b-a3b";
+                tool_call = true;
+                temperature = true;
+                limit = {
+                  context = 131072;
+                  output = 16384;
+                };
+              };
+              "qwen3.8-flash-next" = {
+                name = "qwen3.8-flash-next";
+                tool_call = true;
+                temperature = true;
+                limit = {
+                  context = 65536;
+                  output = 16384;
+                };
+              };
             };
           };
         };
