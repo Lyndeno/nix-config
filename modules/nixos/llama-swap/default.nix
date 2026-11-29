@@ -60,7 +60,7 @@ in {
             cmd = mkCmd [
               "--hf-repo unsloth/Qwen3.6-35B-A3B-GGUF"
               "--hf-file Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
-              "-fa on"
+              "--no-mmproj -fa on --load-mode none"
               "--cache-type-k q8_0 --cache-type-v q8_0"
               "-c 131072 --no-webui"
             ];
