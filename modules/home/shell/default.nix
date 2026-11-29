@@ -25,7 +25,11 @@
   programs = {
     command-not-found.enable = false;
     bottom.enable = true;
-    fzf.enable = true;
+    fzf = {
+      enable = true;
+      # Leave Ctrl-R to atuin.
+      historyWidget.command = "";
+    };
     nix-index-database.comma.enable = true;
     nix-index.enable = true;
 
