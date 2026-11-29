@@ -68,6 +68,8 @@ in {
       hydraURL = "https://hydra.${config.networking.domain}";
       notificationSender = "hydra@${config.networking.hostName}";
       useSubstitutes = true;
+      # The queue runner's REST socket defaults to 8080, which is atticd here.
+      queueRunner.rest.port = 8082;
       extraConfig = ''
         Include ${config.age.secrets.hydra.path}
 
