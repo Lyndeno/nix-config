@@ -22,7 +22,7 @@
   stylix = {
     targets = {
       swaylock = {
-        useWallpaper = false;
+        image.enable = false;
         enable = true;
       };
       librewolf = {
