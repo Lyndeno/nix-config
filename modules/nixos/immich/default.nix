@@ -3,17 +3,13 @@
   config,
   pkgs,
   lib,
-  inputs,
   ...
 }: {
-  disabledModules = ["services/web-apps/immich.nix"];
-  imports = ["${inputs.nixpkgs-unstable}/nixos/modules/services/web-apps/immich.nix"];
   age.secrets.immich.file = ../../../secrets/${config.networking.hostName}/immich.age;
 
   services = {
     immich = {
       enable = true;
-      package = pkgs.unstable.immich;
       mediaLocation = "/data/bigpool/immich/data";
     };
     localProxy.subDomains.immich = {
@@ -25,7 +21,7 @@
     services.immich-stack = {
       description = "Stacking Raw and JPG Photos in Immich";
       script = ''
-        ${lib.getExe pkgs.unstable.immich-go} stack --server=http://localhost:${toString config.services.immich.port} --api-key="$IMMICH_API_KEY" --manage-raw-jpeg StackCoverJPG
+        ${lib.getExe pkgs.immich-go} stack --server=http://localhost:${toString config.services.immich.port} --api-key="$IMMICH_API_KEY" --manage-raw-jpeg StackCoverJPG
       '';
       serviceConfig = {
         Type = "oneshot";
