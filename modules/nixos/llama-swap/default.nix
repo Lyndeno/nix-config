@@ -53,13 +53,14 @@ in {
             ttl = 300;
           };
 
-          # Qwen3.6 35B-A3B MoE, UD-Q4_K_XL (~22 GB). -ngl/--n-cpu-moe are left
+          # Qwen3.6 35B-A3B MoE, UD-Q4_K_XL (~23 GB). -ngl/--n-cpu-moe are left
           # unset so --fit (on by default) keeps what overflows the card in RAM.
           # Only 1 in 4 layers has a KV cache, so 128K ctx is ~1.4 GB at q8_0.
+          # The MTP build drafts tokens with its own heads; MTP needs -np 1.
           "qwen3.6-35b-a3b" = {
             cmd = mkCmd [
-              "--hf-repo unsloth/Qwen3.6-35B-A3B-GGUF"
-              "--hf-file Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
+              "-hf unsloth/Qwen3.6-35B-A3B-MTP-GGUF:UD-Q4_K_XL"
+              "--spec-type draft-mtp --spec-draft-n-max 2 -np 1"
               "--no-mmproj -fa on --load-mode none"
               "--cache-type-k q8_0 --cache-type-v q8_0"
               "-c 131072 --no-webui"
