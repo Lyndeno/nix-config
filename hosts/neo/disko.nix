@@ -25,7 +25,6 @@
                 type = "luks";
                 name = "crypted";
                 settings = {
-                  preLVM = true;
                   allowDiscards = true;
                   bypassWorkqueues = true;
                 };

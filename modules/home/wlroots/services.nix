@@ -63,8 +63,6 @@
 
     kanshi = {
       enable = true;
-      profiles = {
-      };
       settings = let
         main_screen = "Sharp Corporation 0x1453 Unknown";
         zenscreen = "Unknown ASUS MB16AC J6LMTF097058";
