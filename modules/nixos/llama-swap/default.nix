@@ -52,6 +52,33 @@ in {
             ];
             ttl = 300;
           };
+
+          # Qwen3.6 35B-A3B MoE, UD-Q4_K_XL (~22 GB). -ngl/--n-cpu-moe are left
+          # unset so --fit (on by default) keeps what overflows the card in RAM.
+          # Only 1 in 4 layers has a KV cache, so 128K ctx is ~1.4 GB at q8_0.
+          "qwen3.6-35b-a3b" = {
+            cmd = mkCmd [
+              "--hf-repo unsloth/Qwen3.6-35B-A3B-GGUF"
+              "--hf-file Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
+              "-fa on"
+              "--cache-type-k q8_0 --cache-type-v q8_0"
+              "-c 131072 --no-webui"
+            ];
+            ttl = 3600;
+          };
+
+          # Qwen3.8-Flash-Next, UD-IQ4_XS (~94 GB in 4 shards, -hf fetches all).
+          # Most experts live in system RAM via --fit; mmap lets the 29 GB
+          # n-gram table page in from disk. Short ttl so it doesn't hold ~70 GB.
+          "qwen3.8-flash-next" = {
+            cmd = mkCmd [
+              "-hf unsloth/Qwen3.8-Flash-Next-GGUF:UD-IQ4_XS"
+              "--no-mmproj -fa on"
+              "--cache-type-k q8_0 --cache-type-v q8_0"
+              "-c 65536 --no-webui"
+            ];
+            ttl = 600;
+          };
         };
       };
     };
