@@ -53,7 +53,7 @@ pkgs.testers.nixosTest {
     assert "canary.service" in email, email
 
     # Ship the rendered e-mail as a build artifact.
-    machine.copy_from_vm("/var/lib/failure-notify-sample.eml", "")
+    machine.copy_from_machine("/var/lib/failure-notify-sample.eml", "")
   '';
 
   # VM test only makes sense on x86_64; keep it off emulated aarch64 builders.
