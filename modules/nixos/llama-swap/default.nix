@@ -53,6 +53,21 @@ in {
             ttl = 300;
           };
 
+          # Gemma 4 12B dense, QAT Q4_K_XL (~6.7 GB), fully on the card. Only 8 of
+          # 48 layers are global attention (1 KV head), so 64K ctx is ~1.3 GB.
+          "gemma-4-12b" = {
+            cmd = mkCmd [
+              "--hf-repo unsloth/gemma-4-12B-it-qat-GGUF"
+              "--hf-file gemma-4-12B-it-qat-UD-Q4_K_XL.gguf"
+              "-ngl 99 -fa on"
+              "-c 65536 --no-webui"
+            ];
+            ttl = 600;
+            # Same running model with thinking off, for clients like Feeder that
+            # cannot send request options themselves.
+            filters.setParamsByID."gemma-4-12b:nothink".reasoning_effort = "none";
+          };
+
           # Qwen3.6 35B-A3B MoE, UD-Q4_K_XL (~23 GB). -ngl/--n-cpu-moe are left
           # unset so --fit (on by default) keeps what overflows the card in RAM.
           # Only 1 in 4 layers has a KV cache, so 128K ctx is ~1.4 GB at q8_0.
