@@ -94,6 +94,7 @@ pubKeys.nix                       # SSH/Age public keys for hosts and users
 | `localProxy` | nginx reverse proxy exposing local services on subdomains |
 | `lubelogger` | LubeLogger vehicle maintenance tracker |
 | `modprobed-db` | Records every kernel module ever loaded, for `make localmodconfig` |
+| `monitoring` | Prometheus, exporters and a provisioned Grafana overview dashboard |
 | `msmtp` | System mail relay via msmtp (Fastmail) |
 | `niri` | Niri scrolling Wayland compositor |
 | `nixarr` | Media automation stack (Sonarr/Radarr/Prowlarr/Transmission) behind a VPN |
