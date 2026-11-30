@@ -1,4 +1,4 @@
-# meta.description = "Prometheus, exporters and a provisioned Grafana overview dashboard"
+# meta.description = "Prometheus, exporters and provisioned Grafana dashboards"
 {
   config,
   lib,
@@ -52,7 +52,10 @@
     "wireguard"
   ];
 
-  dashboards = pkgs.writeTextDir "morpheus.json" (builtins.toJSON (import ./dashboard.nix {inherit lib;}));
+  dashboards = pkgs.linkFarm "morpheus-dashboards" (lib.mapAttrsToList (name: d: {
+    name = "${name}.json";
+    path = pkgs.writeText "${name}.json" (builtins.toJSON d);
+  }) (import ./dashboards.nix {inherit lib;}));
 in {
   services = {
     prometheus = {
@@ -173,7 +176,7 @@ in {
         # Generated on first start (see preStart) so it never lands in the store.
         security.secret_key = "$__file{${config.services.grafana.dataDir}/secret_key}";
         analytics.reporting_enabled = false;
-        dashboards.default_home_dashboard_path = "${dashboards}/morpheus.json";
+        dashboards.default_home_dashboard_path = "${dashboards}/home.json";
       };
 
       provision = {
@@ -196,6 +199,7 @@ in {
           providers = [
             {
               name = "nix";
+              folder = "Morpheus";
               disableDeletion = true;
               options.path = dashboards;
             }
