@@ -985,6 +985,80 @@
         ];
       }
       {
+        title = "Downloads (Transmission)";
+        lines = [
+          [
+            (stat {
+              title = "Active torrents";
+              w = 4;
+              colorMode = "none";
+              targets = [(q "transmission_torrents_active" "")];
+            })
+            (stat {
+              title = "Downloading";
+              w = 4;
+              colorMode = "none";
+              targets = [(q ''transmission_torrents_by_status{status="downloading"}'' "")];
+            })
+            (stat {
+              title = "Seeding";
+              w = 4;
+              colorMode = "none";
+              targets = [(q ''transmission_torrents_by_status{status="seeding"}'' "")];
+            })
+            (stat {
+              title = "Errored";
+              w = 4;
+              graphMode = "none";
+              thresholds = [["green" null] ["orange" 1]];
+              targets = [(q "transmission_torrents_errored" "")];
+            })
+            (stat {
+              title = "Ratio (all-time)";
+              w = 4;
+              graphMode = "none";
+              decimals = 2;
+              thresholds = [["orange" null] ["green" 1]];
+              targets = [(q "transmission_uploaded_bytes_total / transmission_downloaded_bytes_total" "")];
+            })
+            (stat {
+              title = "Stats age";
+              description = "Time since the transmission-metrics timer last wrote its stats; it runs every 30 s.";
+              w = 4;
+              unit = "s";
+              graphMode = "none";
+              thresholds = [["green" null] ["orange" 120] ["red" 600]];
+              targets = [(q ''time() - node_textfile_mtime_seconds{file=~".*transmission.prom"}'' "")];
+            })
+          ]
+          [
+            (ts {
+              title = "Transfer rate";
+              w = 16;
+              unit = "Bps";
+              overrides = [(negY "Upload")];
+              targets = [
+                (q "transmission_download_speed_bytes" "Download")
+                (q "transmission_upload_speed_bytes" "Upload")
+              ];
+            })
+            (stat {
+              title = "Transferred (all-time)";
+              w = 8;
+              h = 8;
+              unit = "bytes";
+              colorMode = "none";
+              graphMode = "none";
+              textMode = "value_and_name";
+              targets = [
+                (q "transmission_downloaded_bytes_total" "Downloaded")
+                (q "transmission_uploaded_bytes_total" "Uploaded")
+              ];
+            })
+          ]
+        ];
+      }
+      {
         title = "Indexers & VPN";
         lines = [
           [

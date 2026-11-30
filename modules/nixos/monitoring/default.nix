@@ -52,6 +52,38 @@
     "wireguard"
   ];
 
+  # Read by node_exporter's textfile collector; jobs below drop *.prom files here.
+  textfileDir = "/run/prometheus-textfile";
+
+  # No Transmission exporter is packaged, so poll its RPC (which needs a
+  # session-id handshake the JSON exporter can't do) into a textfile.
+  transmissionScript = pkgs.writeShellApplication {
+    name = "transmission-metrics";
+    runtimeInputs = [pkgs.curl pkgs.jq];
+    text = ''
+      url=http://127.0.0.1:${toString config.services.transmission.settings.rpc-port}/transmission/rpc
+      sid=$(curl -sS -o /dev/null -D - "$url" | sed -n 's/^x-transmission-session-id: *\([^[:space:]]*\).*/\1/Ip')
+      rpc() { curl -sS --fail -H "X-Transmission-Session-Id: $sid" -d "$1" "$url"; }
+      stats=$(rpc '{"method":"session-stats"}')
+      torrents=$(rpc '{"method":"torrent-get","arguments":{"fields":["status","error"]}}')
+      out=${textfileDir}/transmission.prom
+      jq -rn --argjson s "$stats" --argjson t "$torrents" '
+        $s.arguments as $a | $t.arguments.torrents as $ts |
+        "transmission_download_speed_bytes \($a.downloadSpeed)",
+        "transmission_upload_speed_bytes \($a.uploadSpeed)",
+        "transmission_torrents \($a.torrentCount)",
+        "transmission_torrents_active \($a.activeTorrentCount)",
+        "transmission_torrents_errored \([$ts[] | select(.error != 0)] | length)",
+        "transmission_downloaded_bytes_total \($a["cumulative-stats"].downloadedBytes)",
+        "transmission_uploaded_bytes_total \($a["cumulative-stats"].uploadedBytes)",
+        ({stopped: 0, check_wait: 1, checking: 2, download_wait: 3, downloading: 4, seed_wait: 5, seeding: 6}
+          | to_entries[] | .value as $v
+          | "transmission_torrents_by_status{status=\"\(.key)\"} \([$ts[] | select(.status == $v)] | length)")
+      ' > "$out.tmp"
+      mv "$out.tmp" "$out"
+    '';
+  };
+
   dashboards = pkgs.linkFarm "morpheus-dashboards" (lib.mapAttrsToList (name: d: {
     name = "${name}.json";
     path = pkgs.writeText "${name}.json" (builtins.toJSON d);
@@ -73,6 +105,7 @@ in {
           listenAddress = "127.0.0.1";
           # Forced: nixarr also adds "systemd", and node_exporter rejects repeated flags.
           enabledCollectors = lib.mkForce ["systemd" "drm" "processes"];
+          extraFlags = ["--collector.textfile.directory=${textfileDir}"];
         };
         zfs = {
           enable = lib.mkDefault config.boot.zfs.enabled;
@@ -214,10 +247,47 @@ in {
     };
   };
 
-  systemd.services.grafana.preStart = ''
-    key=${config.services.grafana.dataDir}/secret_key
-    if [ ! -s "$key" ]; then
-      (umask 077; head -c 32 /dev/urandom | base64 -w0 > "$key")
-    fi
-  '';
+  users.groups.prometheus-textfile = {};
+
+  systemd = {
+    tmpfiles.rules = ["d ${textfileDir} 0775 root prometheus-textfile - -"];
+
+    services = {
+      grafana.preStart = ''
+        key=${config.services.grafana.dataDir}/secret_key
+        if [ ! -s "$key" ]; then
+          (umask 077; head -c 32 /dev/urandom | base64 -w0 > "$key")
+        fi
+      '';
+
+      transmission-metrics = lib.mkIf config.services.transmission.enable {
+        description = "Export Transmission stats for Prometheus";
+        after = ["transmission.service"];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = lib.getExe transmissionScript;
+          DynamicUser = true;
+          SupplementaryGroups = ["prometheus-textfile"];
+          ReadWritePaths = [textfileDir];
+          UMask = "0022";
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          PrivateTmp = true;
+          PrivateDevices = true;
+          RestrictAddressFamilies = ["AF_INET" "AF_INET6"];
+          NoNewPrivileges = true;
+          CapabilityBoundingSet = "";
+        };
+      };
+    };
+
+    timers.transmission-metrics = lib.mkIf config.services.transmission.enable {
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnBootSec = "1min";
+        OnUnitActiveSec = "30s";
+        AccuracySec = "5s";
+      };
+    };
+  };
 }
