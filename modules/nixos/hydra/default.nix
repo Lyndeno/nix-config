@@ -69,6 +69,8 @@ in {
       useSubstitutes = true;
       # The queue runner's REST socket defaults to 8080, which is atticd here.
       queueRunner.rest.port = 8082;
+      # A NixOS host alone needs ~4 GiB to evaluate; the default budget is 4096 MiB.
+      evaluatorSettings.evaluator_max_memory_size = 8192;
       extraConfig = ''
         Include ${config.age.secrets.hydra.path}
 
