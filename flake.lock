@@ -1079,11 +1079,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1785982312,
-        "narHash": "sha256-/ro6qfOd42mh6pHbMuw1wSP9wsbIh5dksUrqogBu3o4=",
+        "lastModified": 1795531664,
+        "narHash": "sha256-DThgG+3es23ylZWmg0YXwfivHzMRQERf5b8d48rxkXU=",
         "owner": "jpetrucciani",
         "repo": "pog",
-        "rev": "d5327fff16292e065d4263df10f20cd1f2688836",
+        "rev": "40a89cb0aea594ee071c5ea40ccaaf9c7d82e101",
         "type": "github"
       },
       "original": {
