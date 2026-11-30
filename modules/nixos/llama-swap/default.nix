@@ -51,6 +51,9 @@ in {
               "-c 16384 --no-webui"
             ];
             ttl = 300;
+            # Thinking off unless a request asks for it ("?" = set if undefined);
+            # it otherwise spends ~6x the tokens on a short summary.
+            filters.setParams."reasoning_effort?" = "none";
           };
 
           # Gemma 4 12B dense, QAT Q4_K_XL (~6.7 GB), fully on the card. Only 8 of
