@@ -46,6 +46,9 @@
     sonarr.enable = true;
     prowlarr.enable = true;
     seerr.enable = true;
+
+    # exportarr for each *arr plus the VPN's wireguard exporter.
+    exporters.enable = true;
   };
 
   services.localProxy.subDomains = let
