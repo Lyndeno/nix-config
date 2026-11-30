@@ -22,8 +22,8 @@ in {
       settings = {
         # First load of an uncached model downloads several GB; allow for it.
         healthCheckTimeout = 1800;
-        # llama-swap keeps a single model resident, so requesting one model
-        # unloads the other — the two never have to co-exist in the 12 GB card.
+        # Only one GPU model is resident at a time (see the gpu group below), so
+        # they never have to co-exist in the 12 GB card.
         models = {
           # Agentic coding model (Qwen 3.5 based), Q5_K_M (~6.5 GB). q8_0 KV
           # cache + flash attention -> 64K ctx fits the card (~9 GB used).
@@ -51,6 +51,86 @@ in {
               "-c 16384 --no-webui"
             ];
             ttl = 300;
+            # Thinking off unless a request asks for it ("?" = set if undefined);
+            # it otherwise spends ~6x the tokens on a short summary.
+            filters.setParams."reasoning_effort?" = "none";
+          };
+
+          # Gemma 4 12B dense, QAT Q4_K_XL (~6.7 GB), fully on the card. Only 8 of
+          # 48 layers are global attention (1 KV head), so 64K ctx is ~1.3 GB.
+          "gemma-4-12b" = {
+            cmd = mkCmd [
+              "--hf-repo unsloth/gemma-4-12B-it-qat-GGUF"
+              "--hf-file gemma-4-12B-it-qat-UD-Q4_K_XL.gguf"
+              "-ngl 99 -fa on"
+              "-c 65536 --no-webui"
+            ];
+            ttl = 600;
+            # Same running model with thinking off, for clients like Feeder that
+            # cannot send request options themselves.
+            filters.setParamsByID."gemma-4-12b:nothink".reasoning_effort = "none";
+          };
+
+          # Qwen3.6 35B-A3B MoE, UD-Q4_K_XL (~23 GB). -ngl/--n-cpu-moe are left
+          # unset so --fit (on by default) keeps what overflows the card in RAM.
+          # Only 1 in 4 layers has a KV cache, so 128K ctx is ~1.4 GB at q8_0.
+          # The MTP build drafts tokens with its own heads; MTP needs -np 1.
+          "qwen3.6-35b-a3b" = {
+            cmd = mkCmd [
+              "-hf unsloth/Qwen3.6-35B-A3B-MTP-GGUF:UD-Q4_K_XL"
+              "--spec-type draft-mtp --spec-draft-n-max 2 -np 1"
+              "--no-mmproj -fa on --load-mode none"
+              "--cache-type-k q8_0 --cache-type-v q8_0"
+              "-c 131072 --no-webui"
+            ];
+            ttl = 3600;
+          };
+
+          # Qwen3.8-Flash-Next, UD-IQ4_XS (~94 GB in 4 shards, -hf fetches all).
+          # Most experts live in system RAM via --fit; mmap lets the 29 GB
+          # n-gram table page in from disk. Short ttl so it doesn't hold ~70 GB.
+          "qwen3.8-flash-next" = {
+            cmd = mkCmd [
+              "-hf unsloth/Qwen3.8-Flash-Next-GGUF:UD-IQ4_XS"
+              "--no-mmproj -fa on"
+              "--cache-type-k q8_0 --cache-type-v q8_0"
+              "-c 65536 --no-webui"
+            ];
+            ttl = 600;
+          };
+
+          # Embeddings for the paperless RAG index. -dev none keeps it entirely
+          # on the CPU (no VRAM, no op offload); llama.cpp's default thread count
+          # is one per physical core. Big batches so a 1024-token chunk fits.
+          "qwen3-embedding-0.6b" = {
+            cmd = mkCmd [
+              "--hf-repo Qwen/Qwen3-Embedding-0.6B-GGUF"
+              "--hf-file Qwen3-Embedding-0.6B-Q8_0.gguf"
+              "--embedding --pooling last -b 8192 -ub 8192"
+              "-dev none --no-webui"
+            ];
+            ttl = 600;
+          };
+        };
+
+        # GPU models replace each other as before; the CPU embedder loads and
+        # unloads on its own without stopping whichever GPU model is running.
+        routing.router.settings.groups = {
+          gpu = {
+            swap = true;
+            exclusive = false;
+            members = [
+              "ornith-1.0-9b"
+              "gemma-4-e4b"
+              "gemma-4-12b"
+              "qwen3.6-35b-a3b"
+              "qwen3.8-flash-next"
+            ];
+          };
+          embed = {
+            swap = false;
+            exclusive = false;
+            members = ["qwen3-embedding-0.6b"];
           };
         };
       };

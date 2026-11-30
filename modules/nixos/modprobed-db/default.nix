@@ -12,7 +12,9 @@
   # The upstream script has no flags: everything comes from a config file it
   # locates via $XDG_CONFIG_HOME. Point that at a store directory holding a
   # generated config so the whole thing stays declarative and read-only.
-  configDir = pkgs.writeTextDir "modprobed-db.conf" ''
+  # Since 2.52 it reads $XDG_CONFIG_HOME/modprobed-db/modprobed-db.conf and
+  # tries to mkdir/migrate into the store if that is missing.
+  configDir = pkgs.writeTextDir "modprobed-db/modprobed-db.conf" ''
     DBPATH="${cfg.stateDir}"
     COLORS=dark
     IGNORE=(${lib.concatStringsSep " " cfg.ignoredModules})

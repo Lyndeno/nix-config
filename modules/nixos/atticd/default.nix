@@ -14,7 +14,9 @@ in {
       environmentFile = config.age.secrets.attic-token.path;
       settings = {
         database = {
-          url = "postgresql:///atticd?host=/run/postgresql";
+          # Explicit user: without one the client can't resolve the DynamicUser's
+          # name in the sandbox and connects as "anonymous".
+          url = "postgresql:///atticd?host=/run/postgresql&user=${config.services.atticd.user}";
         };
         storage = {
           type = "local";
