@@ -27,15 +27,6 @@ in {
   };
 
   nix = {
-    buildMachines = [
-      {
-        hostName = "localhost";
-        protocol = null;
-        systems = ["x86_64-linux" "aarch64-linux" "i686-linux"];
-        supportedFeatures = ["kvm" "nixos-test" "big-parallel" "benchmark" "gccarch-znver3" "gccarch-skylake"];
-        maxJobs = 32;
-      }
-    ];
     settings = {
       allowed-uris = [
         "github:"
@@ -63,6 +54,14 @@ in {
   ];
 
   services = {
+    # The queue runner only dispatches to builders connected over gRPC, so this
+    # host builds through a local agent. Systems and features come from Nix.
+    hydra-builder = {
+      enable = true;
+      queueRunnerAddr = "http://[::1]:${toString config.services.hydra.queueRunner.grpc.port}";
+      settings.maxJobs = 32;
+    };
+
     hydra = {
       enable = true;
       hydraURL = "https://hydra.${config.networking.domain}";
@@ -70,6 +69,8 @@ in {
       useSubstitutes = true;
       # The queue runner's REST socket defaults to 8080, which is atticd here.
       queueRunner.rest.port = 8082;
+      # A NixOS host alone needs ~4 GiB to evaluate; the default budget is 4096 MiB.
+      evaluatorSettings.evaluator_max_memory_size = 8192;
       extraConfig = ''
         Include ${config.age.secrets.hydra.path}
 
