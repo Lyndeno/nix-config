@@ -27,15 +27,6 @@ in {
   };
 
   nix = {
-    buildMachines = [
-      {
-        hostName = "localhost";
-        protocol = null;
-        systems = ["x86_64-linux" "aarch64-linux" "i686-linux"];
-        supportedFeatures = ["kvm" "nixos-test" "big-parallel" "benchmark" "gccarch-znver3" "gccarch-skylake"];
-        maxJobs = 32;
-      }
-    ];
     settings = {
       allowed-uris = [
         "github:"
@@ -63,6 +54,14 @@ in {
   ];
 
   services = {
+    # The queue runner only dispatches to builders connected over gRPC, so this
+    # host builds through a local agent. Systems and features come from Nix.
+    hydra-builder = {
+      enable = true;
+      queueRunnerAddr = "http://[::1]:${toString config.services.hydra.queueRunner.grpc.port}";
+      settings.maxJobs = 32;
+    };
+
     hydra = {
       enable = true;
       hydraURL = "https://hydra.${config.networking.domain}";
