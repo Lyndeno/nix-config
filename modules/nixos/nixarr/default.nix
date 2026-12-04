@@ -2,6 +2,7 @@
 {
   config,
   inputs,
+  lib,
   ...
 }: {
   imports = [
@@ -42,19 +43,44 @@
       };
     };
 
-    radarr.enable = true;
-    sonarr.enable = true;
-    prowlarr.enable = true;
+    radarr = {
+      enable = true;
+      exporter.listenAddr = "127.0.0.1";
+    };
+    sonarr = {
+      enable = true;
+      exporter.listenAddr = "127.0.0.1";
+    };
+    prowlarr = {
+      enable = true;
+      exporter.listenAddr = "127.0.0.1";
+    };
     seerr.enable = true;
+
+    # exportarr for each *arr plus the VPN's wireguard exporter.
+    exporters.enable = true;
   };
 
-  services.localProxy.subDomains = let
-    inherit (config.nixarr) radarr sonarr seerr prowlarr transmission;
-  in {
-    radarr = {inherit (radarr) port;};
-    sonarr = {inherit (sonarr) port;};
-    seerr = {inherit (seerr) port;};
-    prowlarr = {inherit (prowlarr) port;};
-    transmission = {port = transmission.uiPort;};
+  services = {
+    # Unscraped; node_exporter's systemd collector covers it.
+    prometheus.exporters.systemd.enable = lib.mkForce false;
+
+    # nixarr's host-side proxy to the namespaced wireguard exporter listens on 0.0.0.0.
+    nginx.virtualHosts."127.0.0.1:${toString config.nixarr.wireguard.exporter.port}".listen = lib.mkForce [
+      {
+        addr = "127.0.0.1";
+        inherit (config.nixarr.wireguard.exporter) port;
+      }
+    ];
+
+    localProxy.subDomains = let
+      inherit (config.nixarr) radarr sonarr seerr prowlarr transmission;
+    in {
+      radarr = {inherit (radarr) port;};
+      sonarr = {inherit (sonarr) port;};
+      seerr = {inherit (seerr) port;};
+      prowlarr = {inherit (prowlarr) port;};
+      transmission = {port = transmission.uiPort;};
+    };
   };
 }
