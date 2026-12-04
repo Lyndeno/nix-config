@@ -150,7 +150,7 @@
   dashboards = pkgs.linkFarm "morpheus-dashboards" (lib.mapAttrsToList (name: d: {
     name = "${name}.json";
     path = pkgs.writeText "${name}.json" (builtins.toJSON d);
-  }) (import ./dashboards.nix {inherit lib;}));
+  }) (import ./dashboards {inherit lib;}));
 in {
   services = {
     prometheus = {
