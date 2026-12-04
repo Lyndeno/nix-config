@@ -46,6 +46,7 @@
     "smartctl"
     "postgres"
     "nginx"
+    "nginxlog"
     "exportarr-sonarr"
     "exportarr-radarr"
     "exportarr-prowlarr"
@@ -84,6 +85,67 @@
       mv "$out.tmp" "$out"
     '';
   };
+
+  # zfs_exporter only reports pool totals; export per-disk state, error counts and scrub/resilver progress.
+  zpoolScript = pkgs.writeShellApplication {
+    name = "zpool-metrics";
+    runtimeInputs = [config.boot.zfs.package pkgs.jq pkgs.coreutils pkgs.gnused];
+    text = ''
+      out=${textfileDir}/zpool.prom
+      trap 'rm -f "$out" "$out.tmp"' ERR
+      status=$(zpool status -j -p --json-int)
+      {
+        jq -r '.pools[] | .name as $p | .scan_stats // empty | . as $s |
+          "zpool_scan_active{pool=\"\($p)\",function=\"\($s.function | ascii_downcase)\"} \(if $s.state == "SCANNING" then 1 else 0 end)",
+          "zpool_scan_progress_ratio{pool=\"\($p)\"} \(if $s.to_examine > $s.skipped then $s.issued / ($s.to_examine - $s.skipped) else 0 end)",
+          "zpool_scan_errors{pool=\"\($p)\"} \($s.errors)"' <<<"$status"
+        # Spares are skipped: an in-use spare already appears under vdevs.
+        jq -r '.pools[] | .name as $p |
+          ((.vdevs // {}) | [.. | objects | select(.vdev_type == "disk") | . + {role: "data"}]),
+          ((.l2cache // {}) | [.. | objects | select(.vdev_type == "disk") | . + {role: "cache"}])
+          | .[] | [$p, .name, .role, .state, .path, .read_errors, .write_errors, .checksum_errors] | @tsv' <<<"$status" |
+          while IFS=$'\t' read -r pool vdev role state path r w c; do
+            # Match smartctl_exporter's device label: sdX, or the nvmeX controller.
+            dev=$(basename "$(readlink -f "$path")" | sed -E 's/^(nvme[0-9]+)n.*/\1/; s/^(sd[a-z]+)[0-9]*$/\1/')
+            l="pool=\"$pool\",vdev=\"$vdev\",device=\"$dev\",role=\"$role\""
+            case $state in
+              ONLINE) s=0 ;; DEGRADED) s=1 ;; FAULTED) s=2 ;; OFFLINE) s=3 ;; UNAVAIL) s=4 ;; REMOVED) s=5 ;; *) s=6 ;;
+            esac
+            echo "zpool_vdev_state{$l} $s"
+            echo "zpool_vdev_errors{$l,type=\"read\"} $r"
+            echo "zpool_vdev_errors{$l,type=\"write\"} $w"
+            echo "zpool_vdev_errors{$l,type=\"checksum\"} $c"
+          done
+      } > "$out.tmp"
+      mv "$out.tmp" "$out"
+    '';
+  };
+
+  # The borgmatic exporter locks the repo on every scrape; read stats once after each successful backup instead.
+  borgScript = pkgs.writeShellApplication {
+    name = "borg-metrics";
+    runtimeInputs = [pkgs.borgmatic pkgs.jq];
+    text = ''
+      out=${textfileDir}/borg.prom
+      info=$(borgmatic info --json --archive latest)
+      list=$(borgmatic repo-list --json)
+      jq -rn --argjson i "$info" --argjson l "$list" '
+        $i[0] as $r | $r.cache.stats as $c | $r.archives[0] as $a |
+        "borg_repo_original_bytes \($c.total_size)",
+        "borg_repo_compressed_bytes \($c.total_csize)",
+        "borg_repo_stored_bytes \($c.unique_csize)",
+        "borg_repo_archives \($l[0].archives | length)",
+        "borg_last_archive_original_bytes \($a.stats.original_size)",
+        "borg_last_archive_compressed_bytes \($a.stats.compressed_size)",
+        "borg_last_archive_added_bytes \($a.stats.deduplicated_size)",
+        "borg_last_archive_files \($a.stats.nfiles)",
+        "borg_last_archive_duration_seconds \($a.duration)"
+      ' > "$out.tmp"
+      mv "$out.tmp" "$out"
+    '';
+  };
+
+  nginxlogSyslogPort = 5531;
 
   dashboards = pkgs.linkFarm "morpheus-dashboards" (lib.mapAttrsToList (name: d: {
     name = "${name}.json";
@@ -124,6 +186,28 @@ in {
         nginx = {
           inherit (config.services.nginx) enable;
           listenAddress = "127.0.0.1";
+        };
+        nginxlog = {
+          inherit (config.services.nginx) enable;
+          listenAddress = "127.0.0.1";
+          settings.namespaces = [
+            {
+              name = "nginxlog";
+              format = ''$server_name "$request" $status $body_bytes_sent $request_time'';
+              source.syslog = {
+                listen_address = "udp://127.0.0.1:${toString nginxlogSyslogPort}";
+                format = "rfc3164";
+                tags = ["nginx"];
+              };
+              relabel_configs = [
+                {
+                  target_label = "site";
+                  from = "server_name";
+                }
+              ];
+              histogram_buckets = [0.005 0.01 0.025 0.05 0.1 0.25 0.5 1 2.5 5 10];
+            }
+          ];
         };
         blackbox = {
           enable = true;
@@ -178,7 +262,9 @@ in {
         ++ lib.optional config.services.vikunja.enable (
           job "vikunja" [(local config.services.vikunja.port)]
           // {metrics_path = "/api/v1/metrics";}
-        );
+        )
+        # tailscaled serves its client metrics on the Tailscale service IP.
+        ++ lib.optional config.services.tailscale.enable (job "tailscale" ["100.100.100.100"]);
     };
 
     immich.environment = lib.mkIf config.services.immich.enable {
@@ -191,6 +277,12 @@ in {
 
     nginx = {
       statusPage = true;
+      # Feed per-site traffic to nginxlog; setting access_log here replaces nginx's default, so keep the file log too.
+      commonHttpConfig = ''
+        log_format nginxlog '$server_name "$request" $status $body_bytes_sent $request_time';
+        access_log syslog:server=127.0.0.1:${toString nginxlogSyslogPort},tag=nginx,nohostname nginxlog;
+        access_log /var/log/nginx/access.log;
+      '';
       # Vikunja's metrics route has no auth; keep it off the proxied vhost.
       virtualHosts = lib.mkIf config.services.vikunja.enable {
         "tasks.${domain}".locations."= /api/v1/metrics".return = "404";
@@ -246,6 +338,11 @@ in {
       port = config.services.grafana.settings.server.http_port;
       extraConfig.proxyWebsockets = true;
     };
+
+    # RAPL energy counters are root-only; let node_exporter's rapl collector read them for CPU power.
+    udev.extraRules = ''
+      ACTION=="add", SUBSYSTEM=="powercap", TEST=="energy_uj", RUN+="${pkgs.coreutils}/bin/chgrp ${exp.node.group} /sys%p/energy_uj", RUN+="${pkgs.coreutils}/bin/chmod g+r /sys%p/energy_uj"
+    '';
   };
 
   users.groups.prometheus-textfile = {};
@@ -280,6 +377,38 @@ in {
           CapabilityBoundingSet = "";
         };
       };
+
+      zpool-metrics = lib.mkIf config.boot.zfs.enabled {
+        description = "Export per-disk ZFS state and errors for Prometheus";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = lib.getExe zpoolScript;
+          DynamicUser = true;
+          SupplementaryGroups = ["prometheus-textfile"];
+          ReadWritePaths = [textfileDir];
+          UMask = "0022";
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          PrivateTmp = true;
+          # Needs /dev/zfs and the /dev/disk/by-id links, so no PrivateDevices.
+          DevicePolicy = "closed";
+          DeviceAllow = ["/dev/zfs rw"];
+          RestrictAddressFamilies = ["AF_UNIX"];
+          NoNewPrivileges = true;
+          CapabilityBoundingSet = "";
+        };
+      };
+
+      borgmatic.onSuccess = lib.mkIf config.services.borgmatic.enable ["borg-metrics.service"];
+      borg-metrics = lib.mkIf config.services.borgmatic.enable {
+        description = "Export borg repository and last-archive stats for Prometheus";
+        # Root, like borgmatic itself: it needs the repo passphrase and SSH key.
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = lib.getExe borgScript;
+          UMask = "0022";
+        };
+      };
     };
 
     timers.transmission-metrics = lib.mkIf config.services.transmission.enable {
@@ -287,6 +416,15 @@ in {
       timerConfig = {
         OnBootSec = "1min";
         OnUnitActiveSec = "30s";
+        AccuracySec = "5s";
+      };
+    };
+
+    timers.zpool-metrics = lib.mkIf config.boot.zfs.enabled {
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnBootSec = "1min";
+        OnUnitActiveSec = "1min";
         AccuracySec = "5s";
       };
     };

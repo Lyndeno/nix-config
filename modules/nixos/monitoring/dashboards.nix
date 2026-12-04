@@ -30,14 +30,22 @@
     inherit expr legend;
     instant = true;
   };
+  # One column of a table panel; the merge transformation joins columns on their labels.
+  qt = expr: {
+    inherit expr;
+    legend = "";
+    instant = true;
+    format = "table";
+  };
 
   mkTargets = lib.imap0 (i: t: {
     datasource = ds;
-    refId = lib.elemAt ["A" "B" "C" "D" "E" "F" "G" "H"] i;
+    refId = lib.elemAt (lib.stringToCharacters "ABCDEFGHIJKL") i;
     inherit (t) expr;
     legendFormat = t.legend;
     instant = t.instant or false;
     range = !(t.instant or false);
+    format = t.format or "time_series";
   });
 
   steps = list: {
@@ -221,6 +229,46 @@
         };
       });
 
+  table = args:
+    panel ({h = 10;}
+      // args
+      // {
+        type = "table";
+        custom = {
+          align = "auto";
+          cellOptions.type = "auto";
+          inspect = false;
+        };
+        options = {
+          showHeader = true;
+          cellHeight = "sm";
+          footer = {
+            show = false;
+            reducer = ["sum"];
+            fields = "";
+          };
+          sortBy = args.sortBy or [];
+        };
+      });
+
+  # Colours one table column by thresholds, transparent below the first step.
+  cellColor = name: thresholds: {
+    matcher = {
+      id = "byName";
+      options = name;
+    };
+    properties = [
+      {
+        id = "custom.cellOptions";
+        value.type = "color-background";
+      }
+      {
+        id = "thresholds";
+        value = steps thresholds;
+      }
+    ];
+  };
+
   ts = args:
     panel ({h = 8;}
       // args
@@ -354,6 +402,10 @@
     panels = layout sections;
   };
 
+  cpuWatts = "sum(${rate "node_rapl_package_joules_total"})";
+  gpuWatts = ''max(${amdgpu "node_hwmon_power_average_watt"})'';
+  tsBytes = filter: "sum(${rate "tailscaled_inbound_bytes_total{${filter}}"}) + sum(${rate "tailscaled_outbound_bytes_total{${filter}}"})";
+  siteRate = metric: filter: "sum by (site) (${rate "nginxlog_http_${metric}{site!~\"|_|localhost\"${filter}}"})";
   cpuTemp = ''max(node_hwmon_temp_celsius * on(chip, sensor) group_left(label) node_hwmon_sensor_label{label="Tctl"})'';
   hwmonLabelled = labels: ''node_hwmon_temp_celsius * on(chip, sensor) group_left(label) node_hwmon_sensor_label{label=~"${labels}"}'';
   amdgpu = metric: ''${metric} * on(chip) group_left() node_hwmon_chip_names{chip_name="amdgpu"}'';
@@ -361,6 +413,28 @@
   cpuBusy = ''100 * (1 - avg(${rate ''node_cpu_seconds_total{mode="idle"}''}))'';
   memUsed = "100 * (1 - (node_memory_MemAvailable_bytes + node_zfs_arc_size) / node_memory_MemTotal_bytes)";
   watchedUnits = "borgmatic|immich-stack|nix-gc|zfs-scrub|zpool-trim|acme-renew-.+|attic-watch-store|hydra-.+|nixarr-.+|wg";
+
+  smartRaw = attr: ''max by (device) (smartctl_device_attribute{attribute_name="${attr}", attribute_value_type="raw"})'';
+  # NVMe drives have no model family in smartctl's database (the exporter says "unknown"); fall back to the model name.
+  driveInfo = ''max by (device, model_family, serial_number) (label_replace(smartctl_device{model_family=~"|unknown"}, "model_family", "$1", "model_name", "(.+)") or smartctl_device{model_family!~"|unknown"})'';
+  # SMART's PASS/FAIL only trips once a drive is nearly dead; these catch it while it is degrading.
+  disksAtRisk = ''
+    count(
+      (${smartRaw "Current_Pending_Sector"} > 0)
+      or (max by (device) (delta(smartctl_device_attribute{attribute_name="Reallocated_Sector_Ct", attribute_value_type="raw"}[7d])) > 0)
+      or (max by (device) (smartctl_device_media_errors) > 0)
+      or (max by (device) (smartctl_device_smart_status) == 0)
+      or (max by (device) (zpool_vdev_state) > 0)
+    ) or vector(0)'';
+  vdevState = vmap {
+    "0" = ["ONLINE" "green"];
+    "1" = ["DEGRADED" "orange"];
+    "2" = ["FAULTED" "red"];
+    "3" = ["OFFLINE" "red"];
+    "4" = ["UNAVAIL" "red"];
+    "5" = ["REMOVED" "red"];
+    "6" = ["OTHER" "red"];
+  };
 
   # Shared between Home and Services.
   serviceStatus = stat {
@@ -443,11 +517,12 @@
               targets = [(q "max(zfs_pool_health)" "")];
             })
             (tile {
-              title = "SMART failures";
+              title = "Disks at risk";
+              description = "Disks with pending sectors, reallocations in the last 7 days, NVMe media errors, a failed SMART status, or a ZFS state other than ONLINE.";
               w = 4;
               thresholds = [["green" null] ["red" 1]];
               links = linkTo "storage";
-              targets = [(q "count(smartctl_device_smart_status == 0) or vector(0)" "")];
+              targets = [(q disksAtRisk "")];
             })
             (tile {
               title = "Last backup";
@@ -583,6 +658,28 @@
               ];
             })
           ]
+          [
+            (ts {
+              title = "Power draw";
+              description = "CPU package (RAPL) and GPU board power, stacked. Excludes drives, fans and PSU losses.";
+              w = 16;
+              unit = "watt";
+              stack = true;
+              targets = [
+                (q cpuWatts "CPU")
+                (q gpuWatts "GPU")
+              ];
+            })
+            (stat {
+              title = "Power now";
+              w = 8;
+              h = 8;
+              unit = "watt";
+              decimals = 0;
+              colorMode = "none";
+              targets = [(q "(${cpuWatts} or vector(0)) + (${gpuWatts} or vector(0))" "")];
+            })
+          ]
         ];
       }
       {
@@ -599,6 +696,59 @@
                 (q "sum(${rate "node_disk_read_bytes_total{${physDisks}}"})" "Read")
                 (q "sum(${rate "node_disk_written_bytes_total{${physDisks}}"})" "Write")
               ];
+            })
+          ]
+        ];
+      }
+      {
+        title = "Tailscale";
+        lines = [
+          [
+            (ts {
+              title = "Tailscale traffic by path";
+              description = "direct = peer-to-peer; derp = relayed through Tailscale's servers.";
+              w = 12;
+              unit = "Bps";
+              overrides = [(negY "Out .*")];
+              targets = [
+                (q "sum by (path) (${rate "tailscaled_inbound_bytes_total"}) > 0" "In {{path}}")
+                (q "sum by (path) (${rate "tailscaled_outbound_bytes_total"}) > 0" "Out {{path}}")
+              ];
+            })
+            (ts {
+              title = "Dropped packets";
+              w = 12;
+              unit = "pps";
+              overrides = [(negY "Out.*")];
+              targets = [
+                (q "sum(${rate "tailscaled_inbound_dropped_packets_total"}) or vector(0)" "In")
+                (q "sum(${rate "tailscaled_outbound_dropped_packets_total"}) or vector(0)" "Out")
+              ];
+            })
+          ]
+          [
+            (stat {
+              title = "Relayed share";
+              description = "Share of Tailscale traffic going through DERP relays instead of direct connections.";
+              w = 8;
+              unit = "percentunit";
+              decimals = 1;
+              thresholds = [["green" null] ["orange" 0.1] ["red" 0.5]];
+              targets = [(q "(${tsBytes ''path="derp"''}) / ((${tsBytes ""}) > 0)" "")];
+            })
+            (stat {
+              title = "Health warnings";
+              w = 8;
+              graphMode = "none";
+              thresholds = [["green" null] ["orange" 1]];
+              targets = [(q "sum(tailscaled_health_messages)" "")];
+            })
+            (stat {
+              title = "Home DERP region";
+              w = 8;
+              graphMode = "none";
+              colorMode = "none";
+              targets = [(q "tailscaled_home_derp_region_id" "")];
             })
           ]
         ];
@@ -623,7 +773,11 @@
               w = 12;
               unit = "rotrpm";
               custom.fillOpacity = 0;
-              targets = [(q "node_hwmon_fan_rpm > 0" "{{chip}} {{sensor}}")];
+              description = "The GPU fan stops at idle (zero-RPM mode), so 0 is normal there.";
+              targets = [
+                (q "max(${amdgpu "node_hwmon_fan_rpm"})" "GPU fan")
+                (q ''(node_hwmon_fan_rpm unless on(chip) node_hwmon_chip_names{chip_name="amdgpu"}) > 0'' "{{chip}} {{sensor}}")
+              ];
             })
           ]
         ];
@@ -704,12 +858,15 @@
           ]
           [
             (ts {
-              title = "ZFS ARC hit ratio";
+              title = "ZFS ARC / L2ARC hit ratio";
               w = 12;
               h = 7;
               unit = "percentunit";
               max = 1;
-              targets = [(q "${rate "node_zfs_arc_hits"} / (${rate "node_zfs_arc_hits"} + ${rate "node_zfs_arc_misses"})" "Hit ratio")];
+              targets = [
+                (q "${rate "node_zfs_arc_hits"} / (${rate "node_zfs_arc_hits"} + ${rate "node_zfs_arc_misses"})" "ARC")
+                (q "${rate "node_zfs_arc_l2_hits"} / (${rate "node_zfs_arc_l2_hits"} + ${rate "node_zfs_arc_l2_misses"} > 0)" "L2ARC")
+              ];
             })
             (stat {
               title = "Free space";
@@ -724,16 +881,135 @@
               ];
             })
           ]
+          [
+            (stat {
+              title = "Scrub / resilver";
+              w = 12;
+              unit = "percentunit";
+              decimals = 1;
+              colorMode = "none";
+              graphMode = "none";
+              textMode = "value_and_name";
+              noValue = "Idle";
+              targets = [(qi "zpool_scan_progress_ratio * on(pool) group_left(function) (zpool_scan_active == 1)" "{{pool}} {{function}}")];
+            })
+            (stat {
+              title = "Disks not ONLINE";
+              w = 12;
+              colorMode = "background";
+              graphMode = "none";
+              textMode = "value_and_name";
+              thresholds = [["green" null] ["orange" 1] ["red" 2]];
+              mappings = vdevState;
+              noValue = "All ONLINE";
+              targets = [(qi "zpool_vdev_state > 0" "{{pool}} {{device}} ({{vdev}})")];
+            })
+          ]
         ];
       }
       {
         title = "Disks";
         lines = [
           [
+            (table {
+              title = "Drive health";
+              description = "Pending sectors are unreadable and waiting to be remapped; CRC errors point at the cable or port, not the disk.";
+              w = 24;
+              h = 11;
+              decimals = 0;
+              sortBy = [
+                {
+                  displayName = "Device";
+                  desc = false;
+                }
+              ];
+              targets = [
+                (qt "(${driveInfo} * on(device) group_left(pool) max by (device, pool) (zpool_vdev_state)) or on(device) ${driveInfo}")
+                (qt "max by (device) (zpool_vdev_state)")
+                (qt "sum by (device) (zpool_vdev_errors)")
+                (qt (smartRaw "Current_Pending_Sector"))
+                (qt (smartRaw "Reallocated_Sector_Ct"))
+                (qt (smartRaw "UDMA_CRC_Error_Count"))
+                (qt ''max by (device) (smartctl_device_error_log_count{error_log_type="summary"})'')
+                (qt "max by (device) (smartctl_device_media_errors)")
+                (qt "max by (device) (smartctl_device_power_on_seconds) / 3600")
+              ];
+              transformations = [
+                {
+                  id = "merge";
+                  options = {};
+                }
+                {
+                  id = "organize";
+                  options = {
+                    excludeByName = {
+                      Time = true;
+                      "Value #A" = true;
+                      model_name = true;
+                      __name__ = true;
+                    };
+                    renameByName = {
+                      device = "Device";
+                      model_family = "Model";
+                      serial_number = "Serial";
+                      pool = "Pool";
+                      "Value #B" = "ZFS state";
+                      "Value #C" = "ZFS errors";
+                      "Value #D" = "Pending";
+                      "Value #E" = "Reallocated";
+                      "Value #F" = "CRC errors";
+                      "Value #G" = "ATA errors";
+                      "Value #H" = "Media errors";
+                      "Value #I" = "Power-on hours";
+                    };
+                    indexByName = lib.listToAttrs (lib.imap0 (i: n: lib.nameValuePair n i) [
+                      "device"
+                      "model_family"
+                      "serial_number"
+                      "pool"
+                      "Value #B"
+                      "Value #C"
+                      "Value #D"
+                      "Value #E"
+                      "Value #F"
+                      "Value #G"
+                      "Value #H"
+                      "Value #I"
+                    ]);
+                  };
+                }
+              ];
+              overrides = [
+                {
+                  matcher = {
+                    id = "byName";
+                    options = "ZFS state";
+                  };
+                  properties = [
+                    {
+                      id = "mappings";
+                      value = vdevState;
+                    }
+                    {
+                      id = "custom.cellOptions";
+                      value.type = "color-text";
+                    }
+                  ];
+                }
+                (cellColor "ZFS errors" [["transparent" null] ["red" 1]])
+                (cellColor "Pending" [["transparent" null] ["red" 1]])
+                (cellColor "Reallocated" [["transparent" null] ["orange" 1] ["red" 100]])
+                (cellColor "CRC errors" [["transparent" null] ["orange" 1]])
+                (cellColor "ATA errors" [["transparent" null] ["orange" 1]])
+                (cellColor "Media errors" [["transparent" null] ["red" 1]])
+              ];
+            })
+          ]
+          [
             (stat {
               title = "SMART";
               w = 12;
-              h = 6;
+              h = 8;
               colorMode = "background";
               graphMode = "none";
               textMode = "value_and_name";
@@ -744,17 +1020,12 @@
               };
               targets = [(q "smartctl_device_smart_status" "{{device}}")];
             })
-            (stat {
-              title = "Bad sectors / media errors";
+            (ts {
+              title = "CRC errors per hour";
+              description = "Link errors between the disk and its controller. A rising count means a bad cable, backplane slot or port.";
               w = 12;
-              h = 6;
-              graphMode = "none";
-              textMode = "value_and_name";
-              thresholds = [["green" null] ["red" 1]];
-              targets = [
-                (q ''sum by (device) (smartctl_device_attribute{attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable", attribute_value_type="raw"})'' "{{device}}")
-                (q "smartctl_device_media_errors" "{{device}}")
-              ];
+              custom.fillOpacity = 0;
+              targets = [(q ''max by (device) (increase(smartctl_device_attribute{attribute_name="UDMA_CRC_Error_Count", attribute_value_type="raw"}[1h])) * on(device) group_left(serial_number) max by (device, serial_number) (smartctl_device)'' "{{device}} {{serial_number}}")];
             })
           ]
           [
@@ -852,6 +1123,44 @@
                 (q "nginx_connections_writing" "Writing")
                 (q "nginx_connections_waiting" "Idle keep-alive")
               ];
+            })
+          ]
+        ];
+      }
+      {
+        title = "Traffic by site";
+        lines = [
+          [
+            (ts {
+              title = "Requests";
+              description = "Includes the blackbox probe that hits each site every 30 s.";
+              w = 12;
+              unit = "reqps";
+              stack = true;
+              targets = [(q (siteRate "response_count_total" "") "{{site}}")];
+            })
+            (ts {
+              title = "Bandwidth out";
+              w = 12;
+              unit = "Bps";
+              stack = true;
+              targets = [(q (siteRate "response_size_bytes" "") "{{site}}")];
+            })
+          ]
+          [
+            (ts {
+              title = "Server errors (5xx)";
+              w = 12;
+              unit = "reqps";
+              custom.fillOpacity = 0;
+              targets = [(q "${siteRate "response_count_total" '', status=~"5.."''} > 0" "{{site}}")];
+            })
+            (ts {
+              title = "Response time (p95)";
+              w = 12;
+              unit = "s";
+              custom.fillOpacity = 0;
+              targets = [(q "histogram_quantile(0.95, sum by (le, site) (${rate ''nginxlog_http_response_time_seconds_hist_bucket{site!~"|_|localhost"}''}))" "{{site}}")];
             })
           ]
         ];
@@ -1144,13 +1453,16 @@
               targets = [(q "increase(hydraqueuerunner_builds_finished[24h])" "")];
             })
             (stat {
-              title = "Success rate (24h)";
+              title = "Step success rate (24h)";
+              # Despite their names, builds_succeeded/failed count build steps while builds_finished counts builds.
+              description = "Share of build steps (individual derivations) that succeeded.";
               w = 4;
               unit = "percentunit";
               graphMode = "none";
               decimals = 0;
               thresholds = [["red" null] ["orange" 0.8] ["green" 0.95]];
-              targets = [(q "increase(hydraqueuerunner_builds_succeeded[24h]) / increase(hydraqueuerunner_builds_finished[24h])" "")];
+              noValue = "No builds";
+              targets = [(q "increase(hydraqueuerunner_builds_succeeded[24h]) / ((increase(hydraqueuerunner_builds_succeeded[24h]) + increase(hydraqueuerunner_builds_failed[24h])) > 0)" "")];
             })
           ]
           [
@@ -1165,7 +1477,7 @@
               ];
             })
             (ts {
-              title = "Builds finished per hour";
+              title = "Build steps finished per hour";
               w = 12;
               custom.drawStyle = "bars";
               stack = true;
@@ -1176,10 +1488,183 @@
               ];
             })
           ]
+          [
+            (stat {
+              title = "Builder last ping";
+              w = 6;
+              unit = "s";
+              colorMode = "background";
+              graphMode = "none";
+              textMode = "value_and_name";
+              thresholds = [["green" null] ["orange" 120] ["red" 600]];
+              targets = [(q "time() - hydraqueuerunner_machine_last_ping_timestamp" "{{hostname}}")];
+            })
+            (stat {
+              title = "Builder consecutive failures";
+              w = 6;
+              colorMode = "background";
+              graphMode = "none";
+              textMode = "value_and_name";
+              thresholds = [["green" null] ["orange" 1] ["red" 3]];
+              targets = [(q "hydraqueuerunner_machine_consecutive_failures" "{{hostname}}")];
+            })
+            (stat {
+              title = "Aborted jobs (24h)";
+              w = 6;
+              graphMode = "none";
+              decimals = 0;
+              thresholds = [["green" null] ["red" 1]];
+              targets = [(q "increase(hydraqueuerunner_aborted_jobs_total[24h])" "")];
+            })
+            (stat {
+              title = "Overflow copy failures (24h)";
+              description = "Copies from the overflow store to the default store that failed.";
+              w = 6;
+              graphMode = "none";
+              decimals = 0;
+              thresholds = [["green" null] ["red" 1]];
+              targets = [(q "increase(hydraqueuerunner_overflow_copies_failed_total[24h])" "")];
+            })
+          ]
+          [
+            (ts {
+              title = "Queue wait time";
+              description = "How long builds wait in the queue before a builder picks them up.";
+              w = 12;
+              unit = "s";
+              custom.fillOpacity = 0;
+              targets = [
+                (q "histogram_quantile(0.5, sum by (le, machine_type) (rate(hydraqueuerunner_job_wait_time_seconds_bucket[1h])))" "p50 {{machine_type}}")
+                (q "histogram_quantile(0.95, sum by (le, machine_type) (rate(hydraqueuerunner_job_wait_time_seconds_bucket[1h])))" "p95 {{machine_type}}")
+              ];
+            })
+            (ts {
+              title = "Average step time";
+              w = 12;
+              unit = "ms";
+              stack = true;
+              targets = [
+                (q "hydraqueuerunner_steps_avg_build_time_ms" "Build")
+                (q "hydraqueuerunner_steps_avg_import_time_ms" "Import")
+                (q "hydraqueuerunner_steps_avg_upload_time_ms" "Upload")
+              ];
+            })
+          ]
+          [
+            (ts {
+              title = "Average closure size";
+              description = "Mean output closure size of builds finished in the last hour.";
+              w = 12;
+              unit = "bytes";
+              custom.fillOpacity = 0;
+              targets = [(q "increase(hydraqueuerunner_build_closure_size_bytes_sum[1h]) / (increase(hydraqueuerunner_build_closure_size_bytes_count[1h]) > 0)" "{{machine_type}}")];
+            })
+            (ts {
+              title = "Jobs per builder";
+              w = 12;
+              stack = true;
+              targets = [(q "hydraqueuerunner_machine_current_jobs" "{{hostname}}")];
+            })
+          ]
+          [
+            (ts {
+              title = "Builder time per hour";
+              description = "Time builders spent on steps; 3600 s/h equals one build running the whole hour.";
+              w = 12;
+              unit = "s";
+              custom.drawStyle = "bars";
+              stack = true;
+              targets = [
+                (q "sum(increase(hydraqueuerunner_machine_total_step_build_time_ms[1h])) / 1000" "Build")
+                (q "sum(increase(hydraqueuerunner_machine_total_step_import_time_ms[1h])) / 1000" "Import")
+                (q "sum(increase(hydraqueuerunner_machine_total_step_upload_time_ms[1h])) / 1000" "Upload")
+              ];
+            })
+            (ts {
+              title = "Steps queued vs finished per hour";
+              w = 12;
+              custom.fillOpacity = 0;
+              targets = [
+                (q "increase(hydraqueuerunner_queue_steps_created_total[1h])" "Queued")
+                (q "sum(increase(hydraqueuerunner_machine_steps_done[1h]))" "Finished")
+              ];
+            })
+          ]
         ];
       }
       {
-        title = "Backups & scheduled jobs";
+        title = "Backups";
+        lines = [
+          [
+            (stat {
+              title = "Last successful backup";
+              description = "When borg-metrics last ran; it runs only after borgmatic succeeds.";
+              w = 4;
+              unit = "dtdurations";
+              graphMode = "none";
+              thresholds = [["green" null] ["orange" 7200] ["red" 21600]];
+              targets = [(q ''time() - node_textfile_mtime_seconds{file=~".*/borg.prom"}'' "")];
+            })
+            (stat {
+              title = "Repository size";
+              description = "Space used at BorgBase after deduplication and compression.";
+              w = 4;
+              unit = "bytes";
+              colorMode = "none";
+              targets = [(q "borg_repo_stored_bytes" "")];
+            })
+            (stat {
+              title = "Space saved";
+              description = "Original size of all archives divided by what is stored.";
+              w = 4;
+              unit = "suffix:×";
+              decimals = 1;
+              colorMode = "none";
+              graphMode = "none";
+              targets = [(q "borg_repo_original_bytes / borg_repo_stored_bytes" "")];
+            })
+            (stat {
+              title = "Archives";
+              w = 4;
+              colorMode = "none";
+              graphMode = "none";
+              targets = [(q "borg_repo_archives" "")];
+            })
+            (stat {
+              title = "Last backup added";
+              description = "New deduplicated data the latest archive added to the repository.";
+              w = 4;
+              unit = "bytes";
+              colorMode = "none";
+              targets = [(q "borg_last_archive_added_bytes" "")];
+            })
+            (stat {
+              title = "Last backup took";
+              w = 4;
+              unit = "s";
+              colorMode = "none";
+              targets = [(q "borg_last_archive_duration_seconds" "")];
+            })
+          ]
+          [
+            (ts {
+              title = "Repository size";
+              w = 12;
+              unit = "bytes";
+              targets = [(q "borg_repo_stored_bytes" "Stored")];
+            })
+            (ts {
+              title = "Data added per backup";
+              w = 12;
+              unit = "bytes";
+              custom.lineInterpolation = "stepAfter";
+              targets = [(q "borg_last_archive_added_bytes" "Added")];
+            })
+          ]
+        ];
+      }
+      {
+        title = "Scheduled jobs";
         lines = [
           [
             (stat {
