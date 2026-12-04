@@ -1,7 +1,6 @@
 {
   linkTo,
   q,
-  vmap,
   stat,
   tile,
   gauge,
@@ -12,6 +11,7 @@
   memUsed,
   disksAtRisk,
   serviceStatus,
+  poolHealth,
   networkGraph,
   ...
 }:
@@ -42,20 +42,12 @@ mkDashboard {
             description = "Worst health across all ZFS pools.";
             w = 4;
             links = linkTo "storage";
-            mappings = vmap {
-              "0" = ["ONLINE" "green"];
-              "1" = ["DEGRADED" "orange"];
-              "2" = ["FAULTED" "red"];
-              "3" = ["OFFLINE" "red"];
-              "4" = ["UNAVAIL" "red"];
-              "5" = ["REMOVED" "red"];
-              "6" = ["SUSPENDED" "red"];
-            };
+            mappings = poolHealth;
             expr = "max(zfs_pool_health)";
           })
           (tile {
             title = "Disks at risk";
-            description = "Disks with pending sectors, reallocations in the last 7 days, NVMe media errors, a failed SMART status, or a ZFS state other than ONLINE.";
+            description = "Disks with pending sectors, reallocations in the last 7 days, NVMe media errors, a failed SMART status, or a ZFS state other than ONLINE. A failing zpool-metrics job counts as one.";
             w = 4;
             thresholds = [["green" null] ["red" 1]];
             links = linkTo "storage";
@@ -79,7 +71,7 @@ mkDashboard {
             expr = "min(probe_ssl_earliest_cert_expiry) - time()";
           })
         ]
-        [serviceStatus]
+        [(serviceStatus {})]
       ];
     }
     {

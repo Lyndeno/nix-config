@@ -6,7 +6,9 @@
   bar,
   ts,
   rate,
+  vmap,
   mkDashboard,
+  collectorOk,
   number,
   ...
 }:
@@ -106,12 +108,15 @@ mkDashboard {
             expr = "transmission_uploaded_bytes_total / (transmission_downloaded_bytes_total > 0)";
           })
           (number {
-            title = "Stats age";
-            description = "Time since the transmission-metrics timer last wrote its stats; it runs every 30 s.";
+            title = "Collector";
+            description = "transmission-metrics polls every 30 s; FAILING means its last run errored or it has not written for 2 minutes.";
             w = 4;
-            unit = "s";
-            thresholds = [["green" null] ["orange" 120] ["red" 600]];
-            expr = ''time() - node_textfile_mtime_seconds{file=~".*transmission.prom"}'';
+            colorMode = "background";
+            mappings = vmap {
+              "0" = ["FAILING" "red"];
+              "1" = ["OK" "green"];
+            };
+            expr = collectorOk "transmission" 120;
           })
         ]
         [

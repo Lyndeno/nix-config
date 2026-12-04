@@ -9,6 +9,9 @@
   inherit (config.networking) domain;
   local = port: "127.0.0.1:${toString port}";
 
+  # Found by port, so renaming Vikunja's subdomain cannot silently re-expose its metrics route.
+  vikunjaProxy = lib.findFirst (v: v.port == config.services.vikunja.port) null (lib.attrValues config.services.localProxy.subDomains);
+
   # Immich defaults to 8081/8082, and 8082 is Hydra's queue runner here.
   immichMetricsPorts = {
     api = 8084;
@@ -62,8 +65,8 @@
     runtimeInputs = [pkgs.curl pkgs.jq];
     text = ''
       out=${textfileDir}/transmission.prom
-      # Drop stale stats so dashboards show no data rather than old values.
-      trap 'rm -f "$out" "$out.tmp"' ERR
+      # On failure keep only a 0 marker: stale values drop out, but the dashboards can still flag the job.
+      trap 'echo "textfile_job_success{name=\"transmission\"} 0" > "$out"; rm -f "$out.tmp"' ERR
       url=http://127.0.0.1:${toString config.services.transmission.settings.rpc-port}/transmission/rpc
       sid=$(curl -sS -o /dev/null -D - "$url" | sed -n 's/^x-transmission-session-id: *\([^[:space:]]*\).*/\1/Ip')
       rpc() { curl -sS --fail -H "X-Transmission-Session-Id: $sid" -d "$1" "$url"; }
@@ -82,6 +85,7 @@
           | to_entries[] | .value as $v
           | "transmission_torrents_by_status{status=\"\(.key)\"} \([$ts[] | select(.status == $v)] | length)")
       ' > "$out.tmp"
+      echo 'textfile_job_success{name="transmission"} 1' >> "$out.tmp"
       mv "$out.tmp" "$out"
     '';
   };
@@ -92,7 +96,7 @@
     runtimeInputs = [config.boot.zfs.package pkgs.jq pkgs.coreutils pkgs.gnused];
     text = ''
       out=${textfileDir}/zpool.prom
-      trap 'rm -f "$out" "$out.tmp"' ERR
+      trap 'echo "textfile_job_success{name=\"zpool\"} 0" > "$out"; rm -f "$out.tmp"' ERR
       status=$(zpool status -j -p --json-int)
       {
         jq -r '.pools[] | .name as $p | .scan_stats // empty | . as $s |
@@ -116,6 +120,7 @@
             echo "zpool_vdev_errors{$l,type=\"write\"} $w"
             echo "zpool_vdev_errors{$l,type=\"checksum\"} $c"
           done
+        echo 'textfile_job_success{name="zpool"} 1'
       } > "$out.tmp"
       mv "$out.tmp" "$out"
     '';
@@ -302,8 +307,8 @@ in {
         access_log /var/log/nginx/access.log;
       '';
       # Vikunja's metrics route has no auth; keep it off the proxied vhost.
-      virtualHosts = lib.mkIf config.services.vikunja.enable {
-        "tasks.${domain}".locations."= /api/v1/metrics".return = "404";
+      virtualHosts = lib.mkIf (config.services.vikunja.enable && vikunjaProxy != null) {
+        "${vikunjaProxy.subDomain}.${domain}".locations."= /api/v1/metrics".return = "404";
       };
     };
 

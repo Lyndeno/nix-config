@@ -14,6 +14,8 @@
   smartRaw,
   driveInfo,
   vdevState,
+  poolHealth,
+  collectorOk,
   number,
   ...
 }:
@@ -32,15 +34,7 @@ mkDashboard {
             h = 6;
             colorMode = "background";
             textMode = "value_and_name";
-            mappings = vmap {
-              "0" = ["ONLINE" "green"];
-              "1" = ["DEGRADED" "orange"];
-              "2" = ["FAULTED" "red"];
-              "3" = ["OFFLINE" "red"];
-              "4" = ["UNAVAIL" "red"];
-              "5" = ["REMOVED" "red"];
-              "6" = ["SUSPENDED" "red"];
-            };
+            mappings = poolHealth;
             targets = [(q "zfs_pool_health" "{{pool}}")];
           })
           (bar {
@@ -130,7 +124,11 @@ mkDashboard {
             thresholds = [["green" null] ["orange" 1] ["red" 2]];
             mappings = vdevState;
             noValue = "All ONLINE";
-            targets = [(qi "zpool_vdev_state > 0" "{{pool}} {{device}} ({{vdev}})")];
+            targets = [
+              (qi "zpool_vdev_state > 0" "{{pool}} {{device}} ({{vdev}})")
+              # 7 maps to NO DATA, so a failing collector can't read as all ONLINE.
+              (qi "7 * ((${collectorOk "zpool" 300}) == bool 0) > 0" "zpool-metrics")
+            ];
           })
         ]
       ];

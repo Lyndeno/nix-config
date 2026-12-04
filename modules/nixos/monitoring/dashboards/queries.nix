@@ -3,9 +3,14 @@
   cpuWatts = "sum(${rate "node_rapl_package_joules_total"})";
   gpuWatts = ''max(${amdgpu "node_hwmon_power_average_watt"})'';
   tsBytes = filter: "sum(${rate "tailscaled_inbound_bytes_total{${filter}}"}) + sum(${rate "tailscaled_outbound_bytes_total{${filter}}"})";
-  siteRate = metric: filter: "sum by (site) (${rate "nginxlog_http_${metric}{site!~\"|_|localhost\"${filter}}"})";
-  cpuTemp = ''max(node_hwmon_temp_celsius * on(chip, sensor) group_left(label) node_hwmon_sensor_label{label="Tctl"})'';
+  # Drops the catch-all vhost and nixarr's internal 127.0.0.1:<port> proxies, which our own jobs poll.
+  siteFilter = ''site!~"|_|localhost|127\\.0\\.0\\.1:.*"'';
+  siteRate = metric: filter: "sum by (site) (${rate "nginxlog_http_${metric}{${siteFilter}${filter}}"})";
+  textfileAge = name: ''time() - max(node_textfile_mtime_seconds{file=~".*/${name}\\.prom"})'';
+  # 1 while a textfile job reports success and wrote within maxAge seconds; 0 if it is failing, stale or missing.
+  collectorOk = name: maxAge: ''(min(textfile_job_success{name="${name}"}) and on() (${textfileAge name} < ${toString maxAge})) or on() vector(0)'';
   hwmonLabelled = labels: ''node_hwmon_temp_celsius * on(chip, sensor) group_left(label) node_hwmon_sensor_label{label=~"${labels}"}'';
+  cpuTemp = ''max(node_hwmon_temp_celsius * on(chip, sensor) group_left(label) node_hwmon_sensor_label{label="Tctl"})'';
   amdgpu = metric: ''${metric} * on(chip) group_left() node_hwmon_chip_names{chip_name="amdgpu"}'';
   physDisks = ''device=~"nvme[0-9]+n[0-9]+|sd[a-z]+"'';
   cpuBusy = ''100 * (1 - avg(${rate ''node_cpu_seconds_total{mode="idle"}''}))'';
@@ -25,7 +30,8 @@
       or (max by (device) (smartctl_device_media_errors) > 0)
       or (max by (device) (smartctl_device_smart_status) == 0)
       or (max by (device) (zpool_vdev_state) > 0)
+      or ((${collectorOk "zpool" 300}) == 0)
     ) or vector(0)'';
 in {
-  inherit cpuWatts gpuWatts tsBytes siteRate cpuTemp hwmonLabelled amdgpu physDisks cpuBusy memUsed zramUsed watchedUnits smartRaw driveInfo disksAtRisk;
+  inherit cpuWatts gpuWatts tsBytes siteFilter siteRate textfileAge collectorOk cpuTemp hwmonLabelled amdgpu physDisks cpuBusy memUsed zramUsed watchedUnits smartRaw driveInfo disksAtRisk;
 }

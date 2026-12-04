@@ -17,25 +17,38 @@
     "4" = ["UNAVAIL" "red"];
     "5" = ["REMOVED" "red"];
     "6" = ["OTHER" "red"];
+    "7" = ["NO DATA" "red"];
+  };
+
+  poolHealth = vmap {
+    "0" = ["ONLINE" "green"];
+    "1" = ["DEGRADED" "orange"];
+    "2" = ["FAULTED" "red"];
+    "3" = ["OFFLINE" "red"];
+    "4" = ["UNAVAIL" "red"];
+    "5" = ["REMOVED" "red"];
+    "6" = ["SUSPENDED" "red"];
   };
 
   # Shared between Home and Services.
-  serviceStatus = stat {
-    title = "Service status";
-    description = "HTTP probe of every proxied service through nginx and TLS, plus a few local-only ones.";
-    w = 24;
-    h = 6;
-    colorMode = "background";
-    graphMode = "none";
-    textMode = "value_and_name";
-    thresholds = [["red" null] ["green" 1]];
-    mappings = vmap {
-      "0" = ["DOWN" "red"];
-      "1" = ["UP" "green"];
-    };
-    links = linkTo "services";
-    targets = [(q "probe_success" "{{service}}")];
-  };
+  serviceStatus = args:
+    stat ({
+        title = "Service status";
+        description = "HTTP probe of every proxied service through nginx and TLS, plus a few local-only ones.";
+        w = 24;
+        h = 6;
+        colorMode = "background";
+        graphMode = "none";
+        textMode = "value_and_name";
+        thresholds = [["red" null] ["green" 1]];
+        mappings = vmap {
+          "0" = ["DOWN" "red"];
+          "1" = ["UP" "green"];
+        };
+        links = linkTo "services";
+        targets = [(q "probe_success" "{{service}}")];
+      }
+      // args);
 
   cpuGraph = args:
     ts ({
@@ -61,5 +74,5 @@
       }
       // args);
 in {
-  inherit vdevState serviceStatus cpuGraph networkGraph;
+  inherit vdevState poolHealth serviceStatus cpuGraph networkGraph;
 }

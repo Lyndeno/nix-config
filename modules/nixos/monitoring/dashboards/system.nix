@@ -61,7 +61,7 @@ mkDashboard {
             overrides = [(rightAxis "Power" "watt") (rightAxis "VRAM" "bytes")];
             targets = [
               (q "max(node_drm_gpu_busy_percent)" "Busy")
-              (q "max(${amdgpu "node_hwmon_power_average_watt"})" "Power")
+              (q gpuWatts "Power")
               (q "max(node_drm_memory_vram_used_bytes)" "VRAM")
             ];
           })

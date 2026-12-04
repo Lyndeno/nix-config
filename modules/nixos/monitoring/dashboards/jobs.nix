@@ -8,6 +8,7 @@
   mkDashboard,
   watchedUnits,
   number,
+  textfileAge,
   ...
 }:
 mkDashboard {
@@ -195,7 +196,7 @@ mkDashboard {
             w = 4;
             unit = "dtdurations";
             thresholds = [["green" null] ["orange" 7200] ["red" 21600]];
-            expr = ''time() - node_textfile_mtime_seconds{file=~".*/borg.prom"}'';
+            expr = textfileAge "borg";
           })
           (stat {
             title = "Repository size";

@@ -8,6 +8,7 @@
   rate,
   keepName,
   mkDashboard,
+  siteFilter,
   siteRate,
   serviceStatus,
   number,
@@ -20,7 +21,7 @@ mkDashboard {
     {
       title = "Availability";
       lines = [
-        [(serviceStatus // {links = [];})]
+        [(serviceStatus {links = [];})]
         [
           (ts {
             title = "Response time";
@@ -119,7 +120,7 @@ mkDashboard {
             w = 12;
             unit = "s";
             custom.fillOpacity = 0;
-            targets = [(q "histogram_quantile(0.95, sum by (le, site) (${rate ''nginxlog_http_response_time_seconds_hist_bucket{site!~"|_|localhost"}''}))" "{{site}}")];
+            targets = [(q "histogram_quantile(0.95, sum by (le, site) (${rate ''nginxlog_http_response_time_seconds_hist_bucket{${siteFilter}}''}))" "{{site}}")];
           })
         ]
       ];
