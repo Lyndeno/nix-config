@@ -55,18 +55,19 @@
   # Read by node_exporter's textfile collector; jobs below drop *.prom files here.
   textfileDir = "/run/prometheus-textfile";
 
-  # No Transmission exporter is packaged, so poll its RPC (which needs a
-  # session-id handshake the JSON exporter can't do) into a textfile.
+  # No Transmission exporter is packaged; poll its RPC (session-id handshake) into a textfile.
   transmissionScript = pkgs.writeShellApplication {
     name = "transmission-metrics";
     runtimeInputs = [pkgs.curl pkgs.jq];
     text = ''
+      out=${textfileDir}/transmission.prom
+      # Drop stale stats so dashboards show no data rather than old values.
+      trap 'rm -f "$out" "$out.tmp"' ERR
       url=http://127.0.0.1:${toString config.services.transmission.settings.rpc-port}/transmission/rpc
       sid=$(curl -sS -o /dev/null -D - "$url" | sed -n 's/^x-transmission-session-id: *\([^[:space:]]*\).*/\1/Ip')
       rpc() { curl -sS --fail -H "X-Transmission-Session-Id: $sid" -d "$1" "$url"; }
       stats=$(rpc '{"method":"session-stats"}')
       torrents=$(rpc '{"method":"torrent-get","arguments":{"fields":["status","error"]}}')
-      out=${textfileDir}/transmission.prom
       jq -rn --argjson s "$stats" --argjson t "$torrents" '
         $s.arguments as $a | $t.arguments.torrents as $ts |
         "transmission_download_speed_bytes \($a.downloadSpeed)",
@@ -167,7 +168,7 @@ in {
           }
         ]
         ++ lib.optional config.services.immich.enable
-        (job "immich" (map (p: "localhost:${toString p}") (lib.attrValues immichMetricsPorts)))
+        (job "immich" (map local (lib.attrValues immichMetricsPorts)))
         ++ lib.optional config.services.hydra.enable (
           let
             inherit (config.services.hydra.queueRunner) rest;

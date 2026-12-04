@@ -259,6 +259,8 @@
       });
 
   rate = metric: "rate(${metric}[$__rate_interval])";
+  # rate() drops __name__, so regex-selected counters with equal labels collide; keep the name in a label.
+  keepName = sel: ''label_replace(${sel}, "metric", "$1", "__name__", "(.+)")'';
 
   layout = sections: let
     placeLine = acc: line: let
@@ -341,7 +343,7 @@
       }
     ];
     timezone = "browser";
-    editable = true;
+    editable = false;
     graphTooltip = 1;
     refresh = "30s";
     time = {
@@ -870,7 +872,7 @@
               w = 4;
               graphMode = "none";
               thresholds = [["green" null] ["orange" 1]];
-              targets = [(q ''sum(increase({__name__=~"immich_jobs_.+_failed(_total)?"}[24h])) or vector(0)'' "")];
+              targets = [(q ''sum(increase(${keepName ''{__name__=~"immich_jobs_.+_failed(_total)?"}''}[24h:5m])) or vector(0)'' "")];
             })
             (stat {
               title = "Tasks";
@@ -913,8 +915,8 @@
               unit = "ops";
               overrides = [(fixedColor "Failed" "red")];
               targets = [
-                (q ''sum(${rate ''{__name__=~"immich_jobs_.+_success(_total)?"}''})'' "Succeeded")
-                (q ''sum(${rate ''{__name__=~"immich_jobs_.+_failed(_total)?"}''}) or vector(0)'' "Failed")
+                (q ''sum(rate(${keepName ''{__name__=~"immich_jobs_.+_success(_total)?"}''}[$__rate_interval:]))'' "Succeeded")
+                (q ''sum(rate(${keepName ''{__name__=~"immich_jobs_.+_failed(_total)?"}''}[$__rate_interval:])) or vector(0)'' "Failed")
               ];
             })
           ]
@@ -1019,7 +1021,8 @@
               graphMode = "none";
               decimals = 2;
               thresholds = [["orange" null] ["green" 1]];
-              targets = [(q "transmission_uploaded_bytes_total / transmission_downloaded_bytes_total" "")];
+              noValue = "—";
+              targets = [(q "transmission_uploaded_bytes_total / (transmission_downloaded_bytes_total > 0)" "")];
             })
             (stat {
               title = "Stats age";
