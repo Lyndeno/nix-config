@@ -15,12 +15,12 @@
       cascadia = pkgs.nerd-fonts.caskaydia-cove;
     in {
       serif = {
-        package = pkgs.sf-pro-nerd;
-        name = "SFProDisplay Nerd Font";
+        package = pkgs.sf-pro-display-nerd;
+        name = pkgs.sf-pro-display-nerd.fontFamily;
       };
       sansSerif = {
-        package = pkgs.sf-pro-nerd;
-        name = "SFProDisplay Nerd Font";
+        package = pkgs.sf-pro-display-nerd;
+        name = pkgs.sf-pro-display-nerd.fontFamily;
       };
       monospace = {
         package = cascadia;
