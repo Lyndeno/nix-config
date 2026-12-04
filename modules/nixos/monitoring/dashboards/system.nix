@@ -15,6 +15,7 @@
   cpuGraph,
   networkGraph,
   number,
+  zramUsed,
   ...
 }:
 mkDashboard {
@@ -32,7 +33,8 @@ mkDashboard {
             unit = "bytes";
             stack = true;
             targets = [
-              (q "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes - node_zfs_arc_size" "Processes")
+              (q "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes - node_zfs_arc_size - ${zramUsed}" "Processes")
+              (q zramUsed "zram")
               (q "node_zfs_arc_size" "ZFS ARC")
               (q "node_memory_MemAvailable_bytes - node_memory_MemFree_bytes" "Page cache")
               (q "node_memory_MemFree_bytes" "Free")
@@ -84,6 +86,28 @@ mkDashboard {
             decimals = 0;
             colorMode = "none";
             expr = "(${cpuWatts} or vector(0)) + (${gpuWatts} or vector(0))";
+          })
+        ]
+        [
+          (ts {
+            title = "Swap";
+            description = "Swapped out is what the kernel has paged out; zram RAM is what holding it compressed costs.";
+            w = 16;
+            unit = "bytes";
+            targets = [
+              (q "node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes" "Swapped out")
+              (q zramUsed "zram RAM")
+            ];
+          })
+          (number {
+            title = "zram compression";
+            description = "Data stored in zram divided by the RAM it uses.";
+            w = 8;
+            h = 8;
+            unit = "suffix:×";
+            decimals = 1;
+            colorMode = "none";
+            expr = "sum(zram_original_bytes) / (sum(zram_memory_used_bytes) > 0)";
           })
         ]
       ];

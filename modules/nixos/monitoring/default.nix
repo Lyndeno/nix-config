@@ -145,6 +145,24 @@
     '';
   };
 
+  # node_exporter has no zram collector; mm_stat holds stored, compressed and RAM-used bytes.
+  zramScript = pkgs.writeShellApplication {
+    name = "zram-metrics";
+    text = ''
+      out=${textfileDir}/zram.prom
+      for d in /sys/block/zram*; do
+        [ -r "$d/mm_stat" ] || continue
+        read -r orig compr used _ max _ < "$d/mm_stat"
+        l="device=\"''${d##*/}\""
+        echo "zram_original_bytes{$l} $orig"
+        echo "zram_compressed_bytes{$l} $compr"
+        echo "zram_memory_used_bytes{$l} $used"
+        echo "zram_memory_used_max_bytes{$l} $max"
+      done > "$out.tmp"
+      mv "$out.tmp" "$out"
+    '';
+  };
+
   nginxlogSyslogPort = 5531;
 
   dashboards = pkgs.linkFarm "morpheus-dashboards" (lib.mapAttrsToList (name: d: {
@@ -399,6 +417,25 @@ in {
         };
       };
 
+      zram-metrics = lib.mkIf config.zramSwap.enable {
+        description = "Export zram usage for Prometheus";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = lib.getExe zramScript;
+          DynamicUser = true;
+          SupplementaryGroups = ["prometheus-textfile"];
+          ReadWritePaths = [textfileDir];
+          UMask = "0022";
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          PrivateTmp = true;
+          PrivateDevices = true;
+          RestrictAddressFamilies = "none";
+          NoNewPrivileges = true;
+          CapabilityBoundingSet = "";
+        };
+      };
+
       borgmatic.onSuccess = lib.mkIf config.services.borgmatic.enable ["borg-metrics.service"];
       borg-metrics = lib.mkIf config.services.borgmatic.enable {
         description = "Export borg repository and last-archive stats for Prometheus";
@@ -411,21 +448,32 @@ in {
       };
     };
 
-    timers.transmission-metrics = lib.mkIf config.services.transmission.enable {
-      wantedBy = ["timers.target"];
-      timerConfig = {
-        OnBootSec = "1min";
-        OnUnitActiveSec = "30s";
-        AccuracySec = "5s";
+    timers = {
+      transmission-metrics = lib.mkIf config.services.transmission.enable {
+        wantedBy = ["timers.target"];
+        timerConfig = {
+          OnBootSec = "1min";
+          OnUnitActiveSec = "30s";
+          AccuracySec = "5s";
+        };
       };
-    };
 
-    timers.zpool-metrics = lib.mkIf config.boot.zfs.enabled {
-      wantedBy = ["timers.target"];
-      timerConfig = {
-        OnBootSec = "1min";
-        OnUnitActiveSec = "1min";
-        AccuracySec = "5s";
+      zpool-metrics = lib.mkIf config.boot.zfs.enabled {
+        wantedBy = ["timers.target"];
+        timerConfig = {
+          OnBootSec = "1min";
+          OnUnitActiveSec = "1min";
+          AccuracySec = "5s";
+        };
+      };
+
+      zram-metrics = lib.mkIf config.zramSwap.enable {
+        wantedBy = ["timers.target"];
+        timerConfig = {
+          OnBootSec = "1min";
+          OnUnitActiveSec = "30s";
+          AccuracySec = "5s";
+        };
       };
     };
   };

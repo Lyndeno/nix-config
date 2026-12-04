@@ -10,6 +10,8 @@
   physDisks = ''device=~"nvme[0-9]+n[0-9]+|sd[a-z]+"'';
   cpuBusy = ''100 * (1 - avg(${rate ''node_cpu_seconds_total{mode="idle"}''}))'';
   memUsed = "100 * (1 - (node_memory_MemAvailable_bytes + node_zfs_arc_size) / node_memory_MemTotal_bytes)";
+  # Keeps the node job labels so it subtracts from node_memory_*; 0 on hosts without zram.
+  zramUsed = "(sum without (device) (zram_memory_used_bytes) or 0 * node_memory_MemTotal_bytes)";
   watchedUnits = "borgmatic|immich-stack|nix-gc|zfs-scrub|zpool-trim|acme-renew-.+|attic-watch-store|hydra-.+|nixarr-.+|wg";
 
   smartRaw = attr: ''max by (device) (smartctl_device_attribute{attribute_name="${attr}", attribute_value_type="raw"})'';
@@ -25,5 +27,5 @@
       or (max by (device) (zpool_vdev_state) > 0)
     ) or vector(0)'';
 in {
-  inherit cpuWatts gpuWatts tsBytes siteRate cpuTemp hwmonLabelled amdgpu physDisks cpuBusy memUsed watchedUnits smartRaw driveInfo disksAtRisk;
+  inherit cpuWatts gpuWatts tsBytes siteRate cpuTemp hwmonLabelled amdgpu physDisks cpuBusy memUsed zramUsed watchedUnits smartRaw driveInfo disksAtRisk;
 }
