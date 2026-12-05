@@ -73,6 +73,7 @@ pubKeys.nix                       # SSH/Age public keys for hosts and users
 | Module | Purpose |
 |--------|---------|
 | `acme` | ACME wildcard certificates via acme-dns DNS-01 challenges |
+| `apparmor` | AppArmor with per-service profiles (complain by default) and a no-apparmor boot entry |
 | `asus-desktop` | ASUS desktop hardware configuration |
 | `attic-watch` | Pushes the local Nix store to the Attic cache |
 | `atticd` | Attic binary cache server (atticd) |
