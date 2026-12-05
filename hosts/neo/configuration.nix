@@ -11,6 +11,7 @@
     stylix
     syncthing
     virtualisation
+    apparmor
     desktop
     niri
     secureboot
