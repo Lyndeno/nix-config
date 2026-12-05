@@ -9,6 +9,8 @@
   lib,
   ...
 }: {
+  imports = [./profiles/automatic-timezoned.nix];
+
   security.apparmor.enable = true;
 
   environment.systemPackages = with pkgs; [
