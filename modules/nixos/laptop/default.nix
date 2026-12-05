@@ -1,5 +1,5 @@
 # meta.description = "Laptop power management: suspend-then-hibernate, iwd, geolocated timezone"
-{flake, ...}: _: {
+{flake, ...}: {lib, ...}: {
   imports = [
     flake.nixosModules.wireless
   ];
@@ -23,4 +23,12 @@
     automatic-timezoned.enable = true;
     geoclue2.geoProviderUrl = "https://api.beacondb.net/v1/geolocate";
   };
+
+  # GeoClue 2.8 disables its IP source unless [ip] sets a method, and the
+  # nixpkgs module doesn't emit one. ichnaea reuses the wifi source's URL.
+  environment.etc."geoclue/geoclue.conf".text = lib.mkAfter ''
+    [ip]
+    enable=true
+    method=ichnaea
+  '';
 }
