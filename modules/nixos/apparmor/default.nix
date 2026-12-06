@@ -11,24 +11,12 @@
   lib,
   ...
 }: {
-  imports = [
-    ./profiles/automatic-timezoned.nix
-    ./profiles/geoclue.nix
-    ./profiles/acme-dns.nix
-    ./profiles/avahi-daemon.nix
-    ./profiles/cupsd.nix
-    ./profiles/cups-browsed.nix
-    ./profiles/iwd.nix
-    ./profiles/lubelogger.nix
-    ./profiles/prowlarr.nix
-    ./profiles/samba.nix
-    ./profiles/seerr.nix
-    ./profiles/syncthing.nix
-    ./profiles/tailscaled.nix
-    ./profiles/tika.nix
-    ./profiles/transmission.nix
-    ./profiles/vikunja.nix
-  ];
+  # Every *.nix in ./profiles is imported, so a new profile is just a new file.
+  imports = let
+    dir = ./profiles;
+    files = lib.filterAttrs (n: t: t == "regular" && lib.hasSuffix ".nix" n) (builtins.readDir dir);
+  in
+    map (n: dir + "/${n}") (builtins.attrNames files);
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
     type = lib.types.enum ["disable" "complain" "enforce"];
