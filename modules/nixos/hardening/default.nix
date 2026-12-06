@@ -40,5 +40,6 @@ in {
     ./services/tailscaled.nix
     ./services/acme-dns.nix
     ./services/bluetooth.nix
+    ./services/cups.nix
   ];
 }
