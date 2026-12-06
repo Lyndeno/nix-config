@@ -22,6 +22,8 @@
         # tailscaled shells out to modprobe for its v6nat check.
         ProtectKernelModules = false;
         PrivateMounts = true;
+        # openresolv, when it is the resolver, rewrites /etc/resolv.conf from its state.
+        ReadWritePaths = lib.optionals config.networking.resolvconf.enable ["/etc/resolv.conf" "/run/resolvconf"];
         # PrivateUsers stays off: it would make CAP_NET_ADMIN/CAP_NET_RAW
         # ineffective against the host netns.
       });
