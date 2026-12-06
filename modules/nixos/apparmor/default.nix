@@ -18,6 +18,7 @@
     ./profiles/avahi-daemon.nix
     ./profiles/cupsd.nix
     ./profiles/cups-browsed.nix
+    ./profiles/iwd.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
