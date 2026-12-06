@@ -5,6 +5,7 @@
 # can relax one with a plain definition.
 {
   imports = [
+    ./services/automatic-timezoned.nix
     ./services/geoclue.nix
   ];
 }
