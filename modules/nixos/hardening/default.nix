@@ -51,5 +51,6 @@ in {
     ./services/seerr.nix
     ./services/tika.nix
     ./services/udisks2.nix
+    ./services/vikunja.nix
   ];
 }
