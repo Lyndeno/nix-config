@@ -15,6 +15,7 @@
     ./profiles/automatic-timezoned.nix
     ./profiles/geoclue.nix
     ./profiles/acme-dns.nix
+    ./profiles/avahi-daemon.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
