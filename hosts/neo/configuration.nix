@@ -12,6 +12,7 @@
     syncthing
     virtualisation
     apparmor
+    hardening
     desktop
     niri
     secureboot

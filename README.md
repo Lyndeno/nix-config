@@ -85,6 +85,7 @@ pubKeys.nix                       # SSH/Age public keys for hosts and users
 | `firefly` | Firefly III personal finance manager |
 | `gaming` | Steam, Gamescope and gaming applications |
 | `gpu-coredump` | Saves DRM/amdgpu device coredumps before the kernel expires them |
+| `hardening` | systemd sandboxing for individual services, one file per unit |
 | `home-assistant` | Home Assistant home automation |
 | `host-meta` | Declares the hostMeta options consumed by the README generator |
 | `hydra` | Hydra continuous-integration server |
