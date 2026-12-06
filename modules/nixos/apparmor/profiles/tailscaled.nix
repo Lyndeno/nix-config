@@ -98,7 +98,10 @@ in {
           @{PROC}/sys/{,net/,net/**} r,
           @{PROC}/sys/net/** w,
           @{PROC}/@{pids}/{stat,cgroup,mountinfo} r,
-          @{PROC}/@{pid}/net/{route,unix} r,
+          @{PROC}/@{pid}/net/{route,unix,tcp,tcp6,udp,udp6} r,
+          # Socket-owner lookup walks every process's fd directory
+          @{PROC}/ r,
+          @{PROC}/@{pids}/fd/ r,
         ${lib.optionalString withDbus ''
           /run/dbus/system_bus_socket rw,
           ${lib.optionalString config.services.resolved.enable ''
