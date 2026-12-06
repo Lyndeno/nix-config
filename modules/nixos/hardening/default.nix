@@ -42,5 +42,6 @@ in {
     ./services/bluetooth.nix
     ./services/cups.nix
     ./services/cups-browsed.nix
+    ./services/hydra.nix
   ];
 }
