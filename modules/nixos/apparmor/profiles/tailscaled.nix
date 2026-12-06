@@ -99,10 +99,13 @@ in {
           @{PROC}/sys/net/** w,
           @{PROC}/@{pids}/{stat,cgroup,mountinfo} r,
           @{PROC}/@{pid}/net/{route,unix,tcp,tcp6,udp,udp6} r,
-          # Socket-owner lookup walks every process's fd directory
+          # Port listing maps sockets to owning processes through /proc/*/fd. Reading
+          # other users' fds needs CAP_SYS_PTRACE, which the unit deliberately lacks,
+          # so only same-user (root) processes resolve; the rest show no process name.
           @{PROC}/ r,
           @{PROC}/@{pids}/fd/ r,
-          ptrace read peer=unconfined,
+          ptrace read,
+          deny capability sys_ptrace,
         ${lib.optionalString withDbus ''
           /run/dbus/system_bus_socket rw,
           ${lib.optionalString config.services.resolved.enable ''
