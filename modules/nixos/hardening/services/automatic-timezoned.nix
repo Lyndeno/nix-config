@@ -1,6 +1,6 @@
 # Upstream candidates on top of nixpkgs' commonHardening for the daemon. It only
 # reads /proc/self, so the process-tree and /proc subset restrictions are safe.
-{
+_: {
   config,
   lib,
   ...
