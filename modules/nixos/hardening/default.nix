@@ -45,5 +45,6 @@ in {
     ./services/hydra.nix
     ./services/iwd.nix
     ./services/lubelogger.nix
+    ./services/nscd.nix
   ];
 }
