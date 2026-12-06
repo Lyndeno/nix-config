@@ -26,6 +26,7 @@
     ./profiles/syncthing.nix
     ./profiles/tailscaled.nix
     ./profiles/tika.nix
+    ./profiles/transmission.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
