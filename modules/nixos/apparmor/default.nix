@@ -23,6 +23,7 @@
     ./profiles/prowlarr.nix
     ./profiles/samba.nix
     ./profiles/seerr.nix
+    ./profiles/syncthing.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
