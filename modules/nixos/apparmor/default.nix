@@ -10,7 +10,10 @@
   lib,
   ...
 }: {
-  imports = [./profiles/automatic-timezoned.nix];
+  imports = [
+    ./profiles/automatic-timezoned.nix
+    ./profiles/geoclue.nix
+  ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
     type = lib.types.enum ["disable" "complain" "enforce"];
