@@ -16,6 +16,7 @@
     ./profiles/geoclue.nix
     ./profiles/acme-dns.nix
     ./profiles/avahi-daemon.nix
+    ./profiles/cupsd.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
