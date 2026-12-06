@@ -44,5 +44,6 @@ in {
     ./services/cups-browsed.nix
     ./services/hydra.nix
     ./services/iwd.nix
+    ./services/lubelogger.nix
   ];
 }
