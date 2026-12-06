@@ -27,6 +27,7 @@
     ./profiles/tailscaled.nix
     ./profiles/tika.nix
     ./profiles/transmission.nix
+    ./profiles/vikunja.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
