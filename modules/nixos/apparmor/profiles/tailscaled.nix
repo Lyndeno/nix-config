@@ -103,7 +103,7 @@ in {
           # other users' fds needs CAP_SYS_PTRACE, which the unit deliberately lacks,
           # so only same-user (root) processes resolve; the rest show no process name.
           @{PROC}/ r,
-          @{PROC}/@{pids}/fd/ r,
+          @{PROC}/@{pids}/{cmdline,fd/} r,
           ptrace read,
           deny capability sys_ptrace,
         ${lib.optionalString withDbus ''
