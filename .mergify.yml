@@ -18,6 +18,7 @@ pull_request_rules:
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.hydra-hardened
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.hydra-spec
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.iwd-confined
+  - check-success*=ci/hydra:nix-config:*:aarch64-linux.lubelogger-confined
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.lubelogger-hardened
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.mergify
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.nixos-trinity
@@ -72,6 +73,7 @@ pull_request_rules:
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.hydra-hardened
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.hydra-spec
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.iwd-confined
+  - check-success*=ci/hydra:nix-config:*:x86_64-linux.lubelogger-confined
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.lubelogger-hardened
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.matugen-base16
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.mergify
