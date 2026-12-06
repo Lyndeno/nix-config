@@ -65,6 +65,7 @@ in {
           owner ${lib.removePrefix "unix://" cfg.guiAddress} rw,
         ''}
           # Go runtime
+          @{PROC}/sys/kernel/osrelease r,
           @{PROC}/sys/net/core/somaxconn r,
           @{PROC}/@{pid}/{cgroup,mountinfo} r,
           /sys/fs/cgroup/**/cpu.max r,
