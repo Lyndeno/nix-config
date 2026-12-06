@@ -39,5 +39,6 @@ in {
     ./services/syncthing.nix
     ./services/tailscaled.nix
     ./services/acme-dns.nix
+    ./services/bluetooth.nix
   ];
 }
