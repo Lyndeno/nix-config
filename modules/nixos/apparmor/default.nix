@@ -6,6 +6,7 @@
 # policies default to "enforce"). Hosts change all profiles via defaultState, or
 # one with `security.apparmor.policies.<name>.state = "enforce";`.
 {
+  config,
   pkgs,
   lib,
   ...
@@ -28,6 +29,13 @@
       apparmor-bin-utils
       apparmor-utils
     ];
+
+    # Upstream gap: p11-kit's trust module (GnuTLS) reads the CA store from
+    # /etc/ssl/trust-source, which nixpkgs' ssl_certs abstraction omits.
+    security.apparmor.includes."abstractions/ssl_certs" = lib.mkAfter ''
+      ${config.environment.etc."ssl/trust-source".source}/ r,
+      ${config.environment.etc."ssl/trust-source".source}/** r,
+    '';
 
     # Boot-menu escape hatch if a profile or the LSM itself breaks boot.
     specialisation.no-apparmor.configuration.security.apparmor.enable = lib.mkForce false;
