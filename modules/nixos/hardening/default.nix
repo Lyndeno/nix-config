@@ -36,5 +36,7 @@ in {
   imports = map (f: import f {inherit commonHardening;}) [
     ./services/automatic-timezoned.nix
     ./services/geoclue.nix
+    ./services/syncthing.nix
+    ./services/tailscaled.nix
   ];
 }
