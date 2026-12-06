@@ -46,5 +46,6 @@ in {
     ./services/iwd.nix
     ./services/lubelogger.nix
     ./services/nscd.nix
+    ./services/prowlarr.nix
   ];
 }
