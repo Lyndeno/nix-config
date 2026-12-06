@@ -14,6 +14,7 @@
   imports = [
     ./profiles/automatic-timezoned.nix
     ./profiles/geoclue.nix
+    ./profiles/acme-dns.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
