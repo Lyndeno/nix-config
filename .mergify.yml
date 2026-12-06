@@ -68,6 +68,7 @@ pull_request_rules:
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.syncthing-confined
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.syncthing-hardened
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.tailscaled-confined
+  - check-success*=ci/hydra:nix-config:*:aarch64-linux.tika-hardened
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.acme-dns-confined
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.automatic-timezoned
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.avahi-confined
@@ -140,4 +141,5 @@ pull_request_rules:
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.syncthing-confined
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.syncthing-hardened
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.tailscaled-confined
+  - check-success*=ci/hydra:nix-config:*:x86_64-linux.tika-hardened
   name: Automatically merge dependabot updates

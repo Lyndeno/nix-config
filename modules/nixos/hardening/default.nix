@@ -49,5 +49,6 @@ in {
     ./services/prowlarr.nix
     ./services/samba.nix
     ./services/seerr.nix
+    ./services/tika.nix
   ];
 }
