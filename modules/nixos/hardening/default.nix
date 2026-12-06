@@ -43,5 +43,6 @@ in {
     ./services/cups.nix
     ./services/cups-browsed.nix
     ./services/hydra.nix
+    ./services/iwd.nix
   ];
 }
