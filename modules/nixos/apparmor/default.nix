@@ -21,6 +21,7 @@
     ./profiles/iwd.nix
     ./profiles/lubelogger.nix
     ./profiles/prowlarr.nix
+    ./profiles/samba.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
