@@ -22,6 +22,7 @@ pull_request_rules:
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.lubelogger-hardened
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.mergify
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.nixos-trinity
+  - check-success*=ci/hydra:nix-config:*:aarch64-linux.nscd-hardened
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.pkgs-battery-status
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.pkgs-cmp-notmuch
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.pkgs-fastmail-unread
@@ -80,6 +81,7 @@ pull_request_rules:
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.nixos-morpheus
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.nixos-neo
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.nixos-oracle
+  - check-success*=ci/hydra:nix-config:*:x86_64-linux.nscd-hardened
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.pkgs-battery-status
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.pkgs-battery-status-no-battery
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.pkgs-battery-status-plugged-in
