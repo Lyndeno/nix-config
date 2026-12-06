@@ -22,6 +22,7 @@
     ./profiles/lubelogger.nix
     ./profiles/prowlarr.nix
     ./profiles/samba.nix
+    ./profiles/seerr.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
