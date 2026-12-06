@@ -1,7 +1,9 @@
 # Reruns nixpkgs' printing-service scenario (a server sharing a printer and a
 # client with remote queues, printing PDF, PS, PNG and text through cupsd's
 # filters) with our hardening module imported on both nodes, then checks the
-# sandbox settings really apply. The USB backend and real printers are not
+# sandbox settings really apply. The apparmor module runs cupsd (and the
+# filters it forks) under its profile in enforce mode: no denials, and a read
+# outside it fails. The USB backend and real printers are not
 # exercised: the shared queue points at a fake usb:// device.
 {
   flake,
@@ -10,7 +12,8 @@
 }:
 (pkgs.nixosTests.printing-service.extendNixOS {
   module = {lib, ...}: {
-    imports = [flake.nixosModules.hardening];
+    imports = with flake.nixosModules; [apparmor hardening];
+    security.apparmorProfiles.defaultState = "enforce";
     specialisation = lib.mkForce {};
   };
 })
@@ -40,6 +43,19 @@
             # An unprivileged user can still reach the socket.
             m.succeed("setpriv --reuid=nobody --regid=nogroup --clear-groups lpstat -r")
             m.fail("journalctl -u cups.service -b | grep -iE 'operation not permitted|permission denied|seccomp'")
+
+        # The scheduler and its filters ran confined and nothing was denied.
+        for m in (server, client):
+            label = m.succeed(
+                "cat /proc/$(systemctl show -p MainPID --value cups.service)/attr/apparmor/current"
+            ).strip()
+            assert label == "cupsd (enforce)", f"cupsd label: {label}"
+        for m in (server, client):
+            m.fail("journalctl -k --grep 'apparmor=\"DENIED\"'")
+
+        # Enforcement blocks: root may read /etc/shadow, the profile may not.
+        server.fail("${pkgs.apparmor-bin-utils}/bin/aa-exec -p cupsd -- ${pkgs.pkgsStatic.busybox}/bin/cat /etc/shadow")
+        server.succeed("journalctl -k --grep 'apparmor=\"DENIED\" operation=\"open\".*profile=\"cupsd\" name=\"/etc/shadow\"'")
       '';
     })
   ];
