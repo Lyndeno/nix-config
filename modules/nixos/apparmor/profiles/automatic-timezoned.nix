@@ -12,7 +12,7 @@
 in {
   config = lib.mkIf (cfg.enable && config.security.apparmor.enable) {
     security.apparmor.policies.automatic-timezoned = {
-      state = lib.mkDefault "complain";
+      state = lib.mkDefault config.security.apparmorProfiles.defaultState;
       profile = ''
         abi <abi/4.0>,
         include <tunables/global>
