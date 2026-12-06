@@ -41,5 +41,6 @@ in {
     ./services/acme-dns.nix
     ./services/bluetooth.nix
     ./services/cups.nix
+    ./services/cups-browsed.nix
   ];
 }
