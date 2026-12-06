@@ -24,6 +24,7 @@
     ./profiles/samba.nix
     ./profiles/seerr.nix
     ./profiles/syncthing.nix
+    ./profiles/tailscaled.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
