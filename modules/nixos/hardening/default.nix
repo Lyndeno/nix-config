@@ -47,5 +47,6 @@ in {
     ./services/lubelogger.nix
     ./services/nscd.nix
     ./services/prowlarr.nix
+    ./services/samba.nix
   ];
 }
