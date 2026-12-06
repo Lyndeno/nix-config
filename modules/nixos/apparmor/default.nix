@@ -20,6 +20,7 @@
     ./profiles/cups-browsed.nix
     ./profiles/iwd.nix
     ./profiles/lubelogger.nix
+    ./profiles/prowlarr.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {
