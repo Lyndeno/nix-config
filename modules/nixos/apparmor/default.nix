@@ -17,6 +17,7 @@
     ./profiles/acme-dns.nix
     ./profiles/avahi-daemon.nix
     ./profiles/cupsd.nix
+    ./profiles/cups-browsed.nix
   ];
 
   options.security.apparmorProfiles.defaultState = lib.mkOption {

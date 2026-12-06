@@ -10,6 +10,7 @@ pull_request_rules:
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.automatic-timezoned
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.avahi-confined
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.bluetooth-hardened
+  - check-success*=ci/hydra:nix-config:*:aarch64-linux.cups-browsed-confined
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.cups-hardened
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.devshell-default
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.geoclue-confined
@@ -58,6 +59,7 @@ pull_request_rules:
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.avahi-confined
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.bluetooth-hardened
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.borgmatic-backup-restore
+  - check-success*=ci/hydra:nix-config:*:x86_64-linux.cups-browsed-confined
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.cups-hardened
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.devshell-default
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.failure-notify
