@@ -38,5 +38,6 @@ in {
     ./services/geoclue.nix
     ./services/syncthing.nix
     ./services/tailscaled.nix
+    ./services/acme-dns.nix
   ];
 }
