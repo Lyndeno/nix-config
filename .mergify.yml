@@ -7,6 +7,7 @@ pull_request_rules:
   conditions:
   - author=dependabot[bot]
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.devshell-default
+  - check-success*=ci/hydra:nix-config:*:aarch64-linux.geoclue-confined
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.git-hooks
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.hydra-spec
   - check-success*=ci/hydra:nix-config:*:aarch64-linux.mergify
@@ -50,6 +51,7 @@ pull_request_rules:
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.borgmatic-backup-restore
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.devshell-default
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.failure-notify
+  - check-success*=ci/hydra:nix-config:*:x86_64-linux.geoclue-confined
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.git-hooks
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.gpu-coredump
   - check-success*=ci/hydra:nix-config:*:x86_64-linux.hydra-spec
