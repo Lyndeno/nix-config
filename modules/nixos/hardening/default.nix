@@ -50,5 +50,6 @@ in {
     ./services/samba.nix
     ./services/seerr.nix
     ./services/tika.nix
+    ./services/udisks2.nix
   ];
 }
