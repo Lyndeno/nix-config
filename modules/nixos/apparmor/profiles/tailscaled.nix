@@ -102,6 +102,7 @@ in {
           # Socket-owner lookup walks every process's fd directory
           @{PROC}/ r,
           @{PROC}/@{pids}/fd/ r,
+          ptrace read peer=unconfined,
         ${lib.optionalString withDbus ''
           /run/dbus/system_bus_socket rw,
           ${lib.optionalString config.services.resolved.enable ''
