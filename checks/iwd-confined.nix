@@ -11,8 +11,10 @@
   # Throwaway test-only value.
   passphrase = "nixos-test-passphrase";
 in
-  pkgs.testers.nixosTest {
+  pkgs.testers.runNixOSTest {
     name = "iwd-confined";
+    # The module adds an overlay, which a read-only test nixpkgs rejects.
+    node.pkgsReadOnly = false;
 
     nodes.machine = {
       lib,
