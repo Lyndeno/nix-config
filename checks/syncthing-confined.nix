@@ -14,6 +14,8 @@ pkgs.testers.runNixOSTest ({lib, ...}: let
   state = "enforce";
 in {
   name = "syncthing-confined";
+  # The module adds an overlay, which a read-only test nixpkgs rejects.
+  node.pkgsReadOnly = false;
   nodes = upstream.containers;
   defaults = {
     imports = with flake.nixosModules; [apparmor hardening];
