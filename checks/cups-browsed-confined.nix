@@ -7,8 +7,10 @@
   pkgs,
   ...
 }:
-pkgs.testers.nixosTest {
+pkgs.testers.runNixOSTest {
   name = "cups-browsed-confined";
+  # The module adds an overlay, which a read-only test nixpkgs rejects.
+  node.pkgsReadOnly = false;
 
   nodes = let
     avahi = {
