@@ -24,6 +24,8 @@ in
     modules = [
       ({lib, ...}: {
         name = lib.mkForce "tailscaled-confined";
+        # The module adds an overlay, which a read-only test nixpkgs rejects.
+        node.pkgsReadOnly = false;
         nodes = {
           peer1 = peer;
           peer2 = {
