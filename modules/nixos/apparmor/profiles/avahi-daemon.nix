@@ -38,6 +38,8 @@ in {
 
                 profile avahi-daemon ${prev.avahi}/bin/avahi-daemon flags=(attach_disconnected) {
                   include <abstractions/base>
+                  include <abstractions/nameservice>
+                  /etc/machine-id r,
                   include <abstractions/dbus-strict>
                   include "${final.apparmorRulesFromClosure {
                   name = "avahi-daemon";
