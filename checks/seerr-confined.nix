@@ -19,6 +19,8 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkForce "seerr-confined";
+      # The profile modules add overlays, which a read-only test nixpkgs rejects.
+      node.pkgsReadOnly = false;
       testScript = lib.mkAfter ''
         def label():
             pid = machine.succeed("systemctl show -p MainPID --value seerr").strip()

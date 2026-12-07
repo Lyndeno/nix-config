@@ -8,8 +8,10 @@
   pkgs,
   ...
 }:
-pkgs.testers.nixosTest {
+pkgs.testers.runNixOSTest {
   name = "lubelogger-confined";
+  # The profile modules add overlays, which a read-only test nixpkgs rejects.
+  node.pkgsReadOnly = false;
 
   nodes.machine = {lib, ...}: {
     imports = with flake.nixosModules; [apparmor hardening];

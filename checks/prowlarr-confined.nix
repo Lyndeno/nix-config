@@ -21,6 +21,8 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkForce "prowlarr-confined";
+      # The profile modules add overlays, which a read-only test nixpkgs rejects.
+      node.pkgsReadOnly = false;
       testScript = lib.mkAfter ''
         def label():
             pid = machine.succeed("systemctl show -p MainPID --value prowlarr").strip()
