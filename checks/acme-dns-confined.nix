@@ -20,6 +20,8 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkForce "acme-dns-confined";
+      # The profile modules add overlays, which a read-only test nixpkgs rejects.
+      node.pkgsReadOnly = false;
       testScript = lib.mkAfter ''
         pid = machine.succeed("systemctl show -p MainPID --value acme-dns").strip()
         label = machine.succeed(f"cat /proc/{pid}/attr/apparmor/current").strip()

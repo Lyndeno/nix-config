@@ -25,6 +25,8 @@ in
     modules = [
       ({lib, ...}: {
         name = lib.mkForce "transmission-confined";
+        # The profile modules add overlays, which a read-only test nixpkgs rejects.
+        node.pkgsReadOnly = false;
         # Upstream's script ends in machine.shutdown(), so replace rather than append.
         testScript = lib.mkForce ''
           start_all()

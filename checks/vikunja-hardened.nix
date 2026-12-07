@@ -19,6 +19,8 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkForce "vikunja-hardened";
+      # The profile modules add overlays, which a read-only test nixpkgs rejects.
+      node.pkgsReadOnly = false;
       testScript = lib.mkAfter ''
         import json
 
