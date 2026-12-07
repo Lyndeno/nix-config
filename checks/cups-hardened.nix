@@ -21,6 +21,8 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkForce "cups-hardened";
+      # The module adds an overlay, which a read-only test nixpkgs rejects.
+      node.pkgsReadOnly = false;
       testScript = lib.mkAfter ''
         for m in (server, client):
             m.succeed("systemctl is-active cups.service")
