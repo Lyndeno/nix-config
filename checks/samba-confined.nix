@@ -18,6 +18,8 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkOverride 40 "samba-confined";
+      # The module adds an overlay, which a read-only test nixpkgs rejects.
+      node.pkgsReadOnly = false;
       testScript = lib.mkOrder 2000 ''
         for d in ("smbd", "nmbd", "winbindd"):
             label = server.succeed(f"cat /proc/$(systemctl show -p MainPID --value samba-{d})/attr/apparmor/current").strip()
