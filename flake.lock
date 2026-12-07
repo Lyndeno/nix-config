@@ -1103,11 +1103,11 @@
         "pre-commit-hooks-nix": []
       },
       "locked": {
-        "lastModified": 1795685654,
-        "narHash": "sha256-3WB6HMv+Zgg7lG5AtE1z2jOs6QOMDp/r5YDVQJJQ1WE=",
+        "lastModified": 1796288985,
+        "narHash": "sha256-sTRvHD8WKfwa5lDkxCc805a2Rkzk0UkEKlprEpq18iU=",
         "owner": "Lyndeno",
         "repo": "ppd-rs",
-        "rev": "cbf1ba01a777f04162dfcf5200fcf5aec2ef3114",
+        "rev": "e43fff49e5e81d04f3611ce792ef9c95431dd7b2",
         "type": "github"
       },
       "original": {
