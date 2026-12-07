@@ -8,8 +8,10 @@
   pkgs,
   ...
 }:
-pkgs.testers.nixosTest {
+pkgs.testers.runNixOSTest {
   name = "automatic-timezoned";
+  # The module adds an overlay, which a read-only test nixpkgs rejects.
+  node.pkgsReadOnly = false;
 
   nodes.machine = {lib, ...}: {
     imports = with flake.nixosModules; [apparmor hardening];
