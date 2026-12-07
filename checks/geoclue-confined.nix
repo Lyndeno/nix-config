@@ -19,6 +19,8 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkForce "geoclue-confined";
+      # The module adds an overlay, which a read-only test nixpkgs rejects.
+      node.pkgsReadOnly = false;
       testScript = lib.mkAfter ''
         label = machine.succeed(
             "cat /proc/$(systemctl show -p MainPID --value geoclue)/attr/apparmor/current"
