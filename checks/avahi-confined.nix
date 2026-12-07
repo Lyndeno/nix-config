@@ -19,6 +19,8 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkForce "avahi-confined";
+      # The module adds an overlay, which a read-only test nixpkgs rejects.
+      node.pkgsReadOnly = false;
       testScript = lib.mkAfter ''
         for m in (one, two):
             pid = m.succeed("systemctl show -p MainPID --value avahi-daemon").strip()
