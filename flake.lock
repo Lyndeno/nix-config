@@ -438,11 +438,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1779927660,
-        "narHash": "sha256-1qHX4ZFcmzouQtjIAglvmge5OcUwcmf/J/5Bs6f3mN0=",
+        "lastModified": 1796407049,
+        "narHash": "sha256-Y01Hk84JDJoaLrTg0B+Ur/88HCsOy8ucCJ/r63LnyHY=",
         "owner": "Lyndeno",
         "repo": "ci",
-        "rev": "209f47748c518c111d3e49583a33df21993d7101",
+        "rev": "c57d308b0ddbf30a7434d733bc9625ba22017075",
         "type": "github"
       },
       "original": {
@@ -521,11 +521,11 @@
     },
     "crane_3": {
       "locked": {
-        "lastModified": 1794962885,
-        "narHash": "sha256-zrweT2tXbcWiJMACOhOr2eYFJKVa6g59ouRaZ3BS5Do=",
+        "lastModified": 1796168165,
+        "narHash": "sha256-YWX0RjFUUEPLpV0YAtHc9YNWkcR8Y7RDJ97E5Dmo5gE=",
         "owner": "ipetkov",
         "repo": "crane",
-        "rev": "95e62def851e9d650f0eab63cb4f59a3306e20bd",
+        "rev": "5b11710bb76ad7a97764dc630775a89d34d8c019",
         "type": "github"
       },
       "original": {
@@ -1103,11 +1103,11 @@
         "pre-commit-hooks-nix": []
       },
       "locked": {
-        "lastModified": 1796288985,
-        "narHash": "sha256-sTRvHD8WKfwa5lDkxCc805a2Rkzk0UkEKlprEpq18iU=",
+        "lastModified": 1796893012,
+        "narHash": "sha256-Z5vUlTQcOMlHSvO6y6FeopTs3irEbjgCzNvZGyEkbZo=",
         "owner": "Lyndeno",
         "repo": "ppd-rs",
-        "rev": "e43fff49e5e81d04f3611ce792ef9c95431dd7b2",
+        "rev": "07e173a9b723f8a7f1a829d796fd6296fba11593",
         "type": "github"
       },
       "original": {
