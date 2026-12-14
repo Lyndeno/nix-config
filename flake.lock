@@ -460,11 +460,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1779927660,
-        "narHash": "sha256-1qHX4ZFcmzouQtjIAglvmge5OcUwcmf/J/5Bs6f3mN0=",
+        "lastModified": 1796407049,
+        "narHash": "sha256-Y01Hk84JDJoaLrTg0B+Ur/88HCsOy8ucCJ/r63LnyHY=",
         "owner": "Lyndeno",
         "repo": "ci",
-        "rev": "209f47748c518c111d3e49583a33df21993d7101",
+        "rev": "c57d308b0ddbf30a7434d733bc9625ba22017075",
         "type": "github"
       },
       "original": {
@@ -536,11 +536,11 @@
     },
     "crane_4": {
       "locked": {
-        "lastModified": 1794962885,
-        "narHash": "sha256-zrweT2tXbcWiJMACOhOr2eYFJKVa6g59ouRaZ3BS5Do=",
+        "lastModified": 1796168165,
+        "narHash": "sha256-YWX0RjFUUEPLpV0YAtHc9YNWkcR8Y7RDJ97E5Dmo5gE=",
         "owner": "ipetkov",
         "repo": "crane",
-        "rev": "95e62def851e9d650f0eab63cb4f59a3306e20bd",
+        "rev": "5b11710bb76ad7a97764dc630775a89d34d8c019",
         "type": "github"
       },
       "original": {
@@ -1601,11 +1601,11 @@
         "pre-commit-hooks-nix": []
       },
       "locked": {
-        "lastModified": 1796370256,
-        "narHash": "sha256-RaeyQtJxj8ZkVU2qKDbXr/OpZSUmVu3IHESmd7IeSd4=",
+        "lastModified": 1796974616,
+        "narHash": "sha256-0W7sb2oFC5dJb2PfgnK8892Z9h2pQ3GH0sSsTX115Es=",
         "owner": "Lyndeno",
         "repo": "vim-niri-nav-rs",
-        "rev": "49b92923b07e0f14e2522c7845adbe7c1e704b76",
+        "rev": "fdd5e7ca0d00aff5eac4f9c428525c2f741297e1",
         "type": "github"
       },
       "original": {
