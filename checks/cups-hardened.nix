@@ -55,6 +55,10 @@
         for m in (server, client):
             m.fail("journalctl -k --grep 'apparmor=\"DENIED\"'")
 
+        # Device discovery runs every backend (smbspool as smb, cups-browsed's) under the profile.
+        server.succeed("lpinfo -v")
+        server.fail("journalctl -k --grep 'apparmor=\"DENIED\"'")
+
         # Enforcement blocks: root may read /etc/shadow, the profile may not.
         server.fail("${pkgs.apparmor-bin-utils}/bin/aa-exec -p cupsd -- ${pkgs.pkgsStatic.busybox}/bin/cat /etc/shadow")
         server.succeed("journalctl -k --grep 'apparmor=\"DENIED\" operation=\"open\".*profile=\"cupsd\" name=\"/etc/shadow\"'")

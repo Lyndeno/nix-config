@@ -16,6 +16,12 @@
 }: let
   cfg = config.services.printing;
   quoteDrivers = lib.concatMapStringsSep "\n" (p: "${p}/{bin,lib/cups,libexec/cups}/** mrix,") cfg.drivers;
+  # The module also links smbspool as the smb backend, and cups-browsed's backends when it is enabled.
+  backendPkgs = [pkgs.samba] ++ lib.optional cfg.browsed.enable cfg.browsed.package;
+  backendRules = ''
+    ${pkgs.samba}/bin/smbspool mrix,
+    ${lib.optionalString cfg.browsed.enable "${cfg.browsed.package}/lib/cups/backend/** mrix,"}
+  '';
 in {
   # Stands in for an `apparmor` output on the package: a passthru derivation
   # keeps the package's own output paths, so nothing is rebuilt.
@@ -130,10 +136,10 @@ in {
         '';
       };
 
-      # Drivers are linked into ServerBin: their closure and exec rules depend on the option.
+      # Drivers and backends are linked into ServerBin: their closure and exec rules depend on the options.
       security.apparmor.includes."local/cupsd" = ''
         include "${pkgs.apparmorRulesFromClosure {
-            name = "cupsd-drivers";
+            name = "cupsd-drivers-backends";
             # Default rules minus libexec ix: helpers are listed by hand below.
             baseRules = [
               "$path r"
@@ -145,8 +151,9 @@ in {
               "$path/lib64/** r"
             ];
           }
-          cfg.drivers}"
+          (cfg.drivers ++ backendPkgs)}"
         ${quoteDrivers}
+        ${backendRules}
       '';
     })
   ];
