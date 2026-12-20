@@ -21,8 +21,10 @@
         ProcSubset = "pid";
         SystemCallFilter = commonHardening.SystemCallFilter ++ ["~@privileged" "~@resources"];
         UMask = "0022";
-        # Perl's XDG cache (HYDRA_DATA/www/.cache) and the nix daemon socket.
-        ReadWritePaths = ["/var/lib/hydra/www" "/nix/var/nix/daemon-socket/socket"];
+        # NixOS/hydra#977 runs every Hydra unit with this off.
+        MemoryDenyWriteExecute = false;
+        # Perl's XDG cache (HYDRA_DATA/www/.cache), build logs, GC roots and the nix daemon socket.
+        ReadWritePaths = ["/var/lib/hydra/www" "/var/lib/hydra/build-logs" "/nix/var/nix/gcroots/hydra" "/nix/var/nix/daemon-socket/socket"];
         ReadOnlyPaths = ["/nix/"];
       });
   };
