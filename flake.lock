@@ -800,15 +800,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796790674,
-        "narHash": "sha256-QaGnMLLsQ5OAAZmbvCPVN3gzJbgQKctlXnc/ObujPvY=",
+        "lastModified": 1797704460,
+        "narHash": "sha256-vJwVuPSAgaguvZVio39P/dAYZvXuGq5iHJxAwUh1TF8=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "24e60be4c1e46ad242ef55631be1eabcb5f4065e",
+        "rev": "9119e111003c5f7bacaf5c51e554f93d8c32f1f1",
         "type": "github"
       },
       "original": {
         "owner": "nix-community",
+        "ref": "release-26.11",
         "repo": "home-manager",
         "type": "github"
       }
@@ -1018,15 +1019,16 @@
         "systems": "systems_4"
       },
       "locked": {
-        "lastModified": 1796767873,
-        "narHash": "sha256-x3cu6AZKei3BG8NfQTQ0jX06tDyxgHGB1hl9WzNx1ug=",
+        "lastModified": 1796144114,
+        "narHash": "sha256-HmyZv0gA+w9Du7Ki9pIEyZxY95Zk/Ps9loizCNszQ+8=",
         "owner": "nix-community",
         "repo": "nixvim",
-        "rev": "7a670a66c735f4d27b61975625582d535ae85644",
+        "rev": "ab37930d067069ce5ae18d656a5b4a6d0633e207",
         "type": "github"
       },
       "original": {
         "owner": "nix-community",
+        "ref": "nixos-26.11",
         "repo": "nixvim",
         "type": "github"
       }
@@ -1304,15 +1306,16 @@
         "tinted-zed": "tinted-zed"
       },
       "locked": {
-        "lastModified": 1796772142,
-        "narHash": "sha256-36R2EmHGmBeV716Au00MlA5Jwnf3nPrmLb2u4BNghdQ=",
+        "lastModified": 1796787155,
+        "narHash": "sha256-buVxjx9JBaAM7XKRxfGqdIn92XEVZ1hJ29mRWmKWcLw=",
         "owner": "nix-community",
         "repo": "stylix",
-        "rev": "e58bc9045048a20e8e69198b698924c3eac045e5",
+        "rev": "c8a6be49c0593703dc865c8b139ca3d50ffac451",
         "type": "github"
       },
       "original": {
         "owner": "nix-community",
+        "ref": "release-26.11",
         "repo": "stylix",
         "type": "github"
       }
@@ -1374,7 +1377,6 @@
       },
       "original": {
         "owner": "nix-systems",
-        "ref": "future-26.11",
         "repo": "default",
         "type": "github"
       }
