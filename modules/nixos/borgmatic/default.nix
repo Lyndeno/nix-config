@@ -42,6 +42,7 @@
     "/home/*/.mozilla"
     "/home/*/Downloads"
     "/home/*/.cargo"
+    "/home/*/.gvfs"
   ];
 in {
   options.services.hostBackup = {
