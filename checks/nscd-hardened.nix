@@ -10,6 +10,7 @@
 }:
 pkgs.testers.nixosTest {
   name = "nscd-hardened";
+  meta.platforms = ["x86_64-linux"];
 
   nodes.machine = {lib, ...}: {
     imports = [flake.nixosModules.hardening "${pkgs.path}/nixos/tests/common/user-account.nix"];

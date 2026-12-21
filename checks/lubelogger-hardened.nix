@@ -8,6 +8,7 @@
 }:
 pkgs.testers.nixosTest {
   name = "lubelogger-hardened";
+  meta.platforms = ["x86_64-linux"];
 
   nodes.machine = {lib, ...}: {
     imports = [flake.nixosModules.hardening];

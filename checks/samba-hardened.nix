@@ -19,6 +19,7 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkForce "samba-hardened";
+      meta.platforms = lib.mkForce ["x86_64-linux"];
       nodes = {
         server = {pkgs, ...}: {
           users.users = {

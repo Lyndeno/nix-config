@@ -17,6 +17,7 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkForce "hydra-hardened";
+      meta.platforms = lib.mkForce ["x86_64-linux"];
       testScript = lib.mkAfter ''
         props = dict(
             l.split("=", 1)

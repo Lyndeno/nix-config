@@ -13,6 +13,7 @@
 in
   pkgs.testers.runNixOSTest {
     name = "iwd-confined";
+    meta.platforms = ["x86_64-linux"];
     # The module adds an overlay, which a read-only test nixpkgs rejects.
     node.pkgsReadOnly = false;
 

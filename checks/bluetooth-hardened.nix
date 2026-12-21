@@ -16,6 +16,7 @@
 in
   pkgs.testers.nixosTest {
     name = "bluetooth-hardened";
+    meta.platforms = ["x86_64-linux"];
 
     nodes.machine = {lib, ...}: {
       imports = [flake.nixosModules.hardening];

@@ -21,6 +21,7 @@
   modules = [
     ({lib, ...}: {
       name = lib.mkForce "cups-hardened";
+      meta.platforms = lib.mkForce ["x86_64-linux"];
       # The module adds an overlay, which a read-only test nixpkgs rejects.
       node.pkgsReadOnly = false;
       testScript = lib.mkAfter ''

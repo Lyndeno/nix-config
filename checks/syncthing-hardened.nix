@@ -12,6 +12,7 @@ pkgs.testers.runNixOSTest ({lib, ...}: let
   upstream = import "${pkgs.path}/nixos/tests/syncthing/folders.nix" {inherit lib pkgs;};
 in {
   name = "syncthing-hardened";
+  meta.platforms = ["x86_64-linux"];
   nodes = upstream.containers;
   defaults = {
     imports = [flake.nixosModules.hardening];

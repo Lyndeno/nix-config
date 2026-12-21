@@ -10,6 +10,7 @@
 }:
 pkgs.testers.runNixOSTest {
   name = "lubelogger-confined";
+  meta.platforms = ["x86_64-linux"];
   # The profile modules add overlays, which a read-only test nixpkgs rejects.
   node.pkgsReadOnly = false;
 

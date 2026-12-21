@@ -23,6 +23,7 @@ in
     modules = [
       ({lib, ...}: {
         name = lib.mkForce "tika-hardened";
+        meta.platforms = lib.mkForce ["x86_64-linux"];
         # The profile modules add overlays, which a read-only test nixpkgs rejects.
         node.pkgsReadOnly = false;
         testScript = lib.mkAfter ''
