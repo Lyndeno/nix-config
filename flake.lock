@@ -1576,11 +1576,11 @@
         "pre-commit-hooks-nix": []
       },
       "locked": {
-        "lastModified": 1796974616,
-        "narHash": "sha256-0W7sb2oFC5dJb2PfgnK8892Z9h2pQ3GH0sSsTX115Es=",
+        "lastModified": 1797579445,
+        "narHash": "sha256-sdXifSEuIAekDRusT9VGG7aFz8EM2JU4wblOGmZMC8Q=",
         "owner": "Lyndeno",
         "repo": "vim-niri-nav-rs",
-        "rev": "fdd5e7ca0d00aff5eac4f9c428525c2f741297e1",
+        "rev": "df8291d32d73890a8130b6946c08c14f93a776c6",
         "type": "github"
       },
       "original": {
