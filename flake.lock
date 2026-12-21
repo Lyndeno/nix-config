@@ -826,11 +826,11 @@
         "utils": "utils"
       },
       "locked": {
-        "lastModified": 1796892788,
-        "narHash": "sha256-ZOc2V7RK7w4URcEfZ0sVdMQpwTjIbFtpur9KffB1acU=",
+        "lastModified": 1797497497,
+        "narHash": "sha256-IxNS19z3L9fkqkuIxyLc1M0eh9txOyPnjE0jPFrjTsg=",
         "owner": "Lyndeno",
         "repo": "ironfetch",
-        "rev": "60c6ee3a12136096b453d9919d6a577a8a40f696",
+        "rev": "0771596a789a843873275011dd2475df06a9f5db",
         "type": "github"
       },
       "original": {
