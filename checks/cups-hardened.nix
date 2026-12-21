@@ -60,6 +60,13 @@
         server.succeed("lpinfo -v")
         server.fail("journalctl -k --grep 'apparmor=\"DENIED\"'")
 
+        # cupsd rewrites the legacy printcap through ProtectSystem when queues change.
+        server.wait_until_succeeds("grep -q '^DeskjetLocal' /etc/printcap", timeout=60)
+        server.succeed("lpadmin -p PrintcapProbe -E -v socket://127.0.0.1:9100 -m raw")
+        server.wait_until_succeeds("grep -q '^PrintcapProbe' /etc/printcap", timeout=60)
+        server.fail("journalctl -u cups.service -b | grep -i printcap | grep -iE 'unable|read-only'")
+        server.fail("journalctl -k --grep 'apparmor=\"DENIED\"'")
+
         # Enforcement blocks: root may read /etc/shadow, the profile may not.
         server.fail("${pkgs.apparmor-bin-utils}/bin/aa-exec -p cupsd -- ${pkgs.pkgsStatic.busybox}/bin/cat /etc/shadow")
         server.succeed("journalctl -k --grep 'apparmor=\"DENIED\" operation=\"open\".*profile=\"cupsd\" name=\"/etc/shadow\"'")

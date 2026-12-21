@@ -74,6 +74,8 @@ in {
 
                   # /etc/cups -> /var/lib/cups -> generated config in the store
                   /etc/cups/ r,
+                  # legacy printer list for lpr clients, rewritten on every queue change
+                  /etc/printcap rw,
                   /nix/store/*-cupsd.conf/etc/cups/cupsd.conf r,
                   /nix/store/*-cups-files.conf/etc/cups/cups-files.conf r,
                   /nix/store/*-client.conf/etc/cups/client.conf r,

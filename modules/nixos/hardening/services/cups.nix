@@ -10,10 +10,13 @@
   ...
 }: {
   config = lib.mkIf config.services.printing.enable {
+    # cupsd regenerates /etc/printcap in place; ProtectSystem can only open up a path that exists.
+    systemd.tmpfiles.rules = ["f /etc/printcap 0644 root root -"];
     systemd.services.cups.serviceConfig = lib.mapAttrs (_: lib.mkDefault) (removeAttrs commonHardening ["MemoryDenyWriteExecute"]
       // {
         # Spool, state, cache and log directories are all under /var, created by preStart.
         ProtectSystem = "full";
+        ReadWritePaths = ["-/etc/printcap"];
         PrivateDevices = false;
         # Filters and backends run as other uids (lp), so the root uid must map.
         PrivateUsers = false;
