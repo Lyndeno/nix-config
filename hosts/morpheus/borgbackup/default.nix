@@ -25,10 +25,19 @@ with config.age.secrets; {
       # Captured logically via the postgresql_databases hook below; the
       # on-disk data dir would only be a torn, unrestorable copy.
       "/var/lib/postgresql"
-      # Re-downloadable LLM weights, gigabytes each.
-      "/var/lib/llama-swap"
+      # Re-downloadable LLM weights; real path, since borg won't match the DynamicUser symlink.
+      "/var/lib/private/llama-swap"
       # Attic Cache
       "/var/lib/attic-storage"
+      # Desktop trash folders on any drive
+      "**/.Trash-*"
+      # Hydra re-fetches these
+      "/var/lib/hydra/scm"
+      "/var/lib/hydra/.cache"
+      # Re-downloadable paperless ML models
+      "/var/lib/paperless/hf_cache"
+      # Electron app caches (Slack, VSCodium, ...)
+      "/home/*/.config/*/Cache"
     ];
 
     # Dump the whole cluster via pg_dumpall (fail-safe: new databases are
