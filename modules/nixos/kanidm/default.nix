@@ -13,7 +13,7 @@
   # oauth2-proxy puts Kanidm logins in front of these, as they have no SSO of their own.
   sso = "sso.${domain}";
   ssoPort = 4180;
-  gatedApps = ["sonarr" "radarr" "prowlarr"];
+  gatedApps = ["sonarr" "radarr" "prowlarr" "transmission"];
   gatedSettings = {
     # Turns off the app's own login, so it must never listen beyond localhost.
     auth.method = "External";
@@ -45,11 +45,30 @@ in {
     # OpenIDConfig__ClientSecret, holding the same client secret as above.
     lubelogger-oidc.file = ../../../secrets/${config.networking.hostName}/lubelogger_oidc.age;
     oauth2-proxy-cookie.file = ../../../secrets/${config.networking.hostName}/oauth2-proxy_cookie.age;
+    # Login for Transmission's phone app, which cannot go through Kanidm.
+    transmission-htpasswd = {
+      file = ../../../secrets/${config.networking.hostName}/transmission_htpasswd.age;
+      owner = config.services.nginx.user;
+    };
     # PAPERLESS_SOCIALACCOUNT_PROVIDERS, which embeds the same client secret as above.
     paperless-oidc = {
       file = ../../../secrets/${config.networking.hostName}/paperless_oidc.age;
       owner = "paperless";
     };
+  };
+
+  # The VPN namespace forwards this port from other devices straight to Transmission, skipping nginx.
+  # Drop it in the raw table, which runs before that forwarding.
+  networking.firewall = let
+    rule = "PREROUTING ! -i lo -p tcp --dport ${toString config.nixarr.transmission.uiPort} -j DROP";
+  in {
+    extraCommands = ''
+      ip46tables -t raw -D ${rule} 2>/dev/null || true
+      ip46tables -t raw -I ${rule}
+    '';
+    extraStopCommands = ''
+      ip46tables -t raw -D ${rule} 2>/dev/null || true
+    '';
   };
 
   services = {
@@ -181,6 +200,9 @@ in {
           };
           radarr = tileOnly "radarr" "Radarr" "media_admins" "${config.services.radarr.package}/lib/radarr/UI/Content/Images/logo.svg";
           prowlarr = tileOnly "prowlarr" "Prowlarr" "media_admins" "${config.services.prowlarr.package}/lib/prowlarr/UI/Content/Images/logo.svg";
+          transmission =
+            tileOnly "transmission" "Transmission" "media_admins" "${config.services.transmission.package}/share/transmission/public_html/images/favicon.svg"
+            // {originLanding = "https://transmission.${domain}/transmission/web/";};
           # Seerr keeps its own Plex login, so this group only controls who sees the tile.
           seerr = tileOnly "seerr" "Seerr" "seerr_users" "${config.nixarr.seerr.package}/share/public/os_icon.svg";
           # Same for Plex, whose root address answers browsers with a 401.
@@ -286,6 +308,28 @@ in {
     sonarr.settings = gatedSettings;
     radarr.settings = gatedSettings;
     prowlarr.settings = gatedSettings;
+
+    nginx.virtualHosts = {
+      # The web UI and phone apps share this path, so take either a gate session or the app's password.
+      "transmission.${domain}".locations."= /transmission/rpc" = {
+        proxyPass = "http://localhost:${toString config.nixarr.transmission.uiPort}";
+        extraConfig = ''
+          satisfy any;
+          auth_basic "Transmission";
+          auth_basic_user_file ${config.age.secrets.transmission-htpasswd.path};
+          proxy_set_header Authorization "";
+          # Replaces the inherited 401 redirect to Kanidm, which an app cannot follow.
+          error_page 418 = @redirectToAuth2ProxyLogin;
+        '';
+      };
+      # nixarr's host-side proxy to the namespaced Transmission listens on 0.0.0.0, which would skip the gate.
+      "127.0.0.1:${toString config.nixarr.transmission.uiPort}".listen = lib.mkForce [
+        {
+          addr = "127.0.0.1";
+          port = config.nixarr.transmission.uiPort;
+        }
+      ];
+    };
 
     # The live SQLite file would be a torn copy; the online backups are what gets kept.
     hostBackup.extraExcludes = ["/var/lib/kanidm/kanidm.db*"];
