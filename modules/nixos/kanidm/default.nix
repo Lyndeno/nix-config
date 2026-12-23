@@ -20,6 +20,12 @@ in {
   age.secrets = {
     kanidm-grafana = clientSecret "grafana";
     kanidm-hydra = clientSecret "hydra";
+    kanidm-paperless = clientSecret "paperless";
+    # PAPERLESS_SOCIALACCOUNT_PROVIDERS, which embeds the same client secret as above.
+    paperless-oidc = {
+      file = ../../../secrets/${config.networking.hostName}/paperless_oidc.age;
+      owner = "paperless";
+    };
   };
 
   services = {
@@ -51,13 +57,22 @@ in {
         persons.lsanche = {
           displayName = "Lyndon Sanche";
           mailAddresses = ["lsanche@${domain}"];
-          groups = ["grafana_users" "grafana_admins" "hydra_users" "hydra_admins"];
+          groups = [
+            "grafana_users"
+            "grafana_admins"
+            "hydra_users"
+            "hydra_admins"
+            "paperless_users"
+            "paperless_admins"
+          ];
         };
         groups = {
           grafana_users = {};
           grafana_admins = {};
           hydra_users = {};
           hydra_admins = {};
+          paperless_users = {};
+          paperless_admins = {};
         };
         systems.oauth2 = {
           grafana = {
@@ -78,6 +93,16 @@ in {
             basicSecretFile = config.age.secrets.kanidm-hydra.path;
             scopeMaps.hydra_users = ["openid" "profile" "email"];
             claimMaps.hydra_roles.valuesByGroup.hydra_admins = ["admin"];
+          };
+          paperless = {
+            displayName = "Paperless";
+            imageFile = "${config.services.paperless.package}/lib/paperless-ngx/static/frontend/en-US/icon-512.png";
+            originUrl = "https://paperless.${domain}/accounts/oidc/kanidm/login/callback/";
+            originLanding = "https://paperless.${domain}/accounts/oidc/kanidm/login/";
+            basicSecretFile = config.age.secrets.kanidm-paperless.path;
+            preferShortUsername = true;
+            scopeMaps.paperless_users = ["openid" "profile" "email"];
+            claimMaps.paperless_roles.valuesByGroup.paperless_admins = ["admin"];
           };
         };
       };
@@ -111,6 +136,18 @@ in {
         </provider>
       </oidc>
     '';
+
+    paperless = {
+      environmentFile = config.age.secrets.paperless-oidc.path;
+      settings = {
+        PAPERLESS_APPS = "allauth.socialaccount.providers.openid_connect";
+        # /accounts/login/?loggedout=1 still shows the password form.
+        PAPERLESS_REDIRECT_LOGIN_TO_SSO = true;
+        PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS_CLAIM = "paperless_roles";
+        # Checked on every SSO login: leaving paperless_admins revokes superuser.
+        PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP = "admin";
+      };
+    };
 
     # The live SQLite file would be a torn copy; the online backups are what gets kept.
     hostBackup.extraExcludes = ["/var/lib/kanidm/kanidm.db*"];
