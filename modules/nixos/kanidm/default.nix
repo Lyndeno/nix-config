@@ -89,6 +89,7 @@ in {
             "immich_admins"
             "media_admins"
             "seerr_users"
+            "plex_users"
           ];
         };
         groups = {
@@ -102,6 +103,7 @@ in {
           immich_admins = {};
           media_admins = {};
           seerr_users = {};
+          plex_users = {};
         };
         systems.oauth2 = {
           grafana = {
@@ -167,6 +169,10 @@ in {
           prowlarr = tileOnly "prowlarr" "Prowlarr" "media_admins" "${config.services.prowlarr.package}/lib/prowlarr/UI/Content/Images/logo.svg";
           # Seerr keeps its own Plex login, so this group only controls who sees the tile.
           seerr = tileOnly "seerr" "Seerr" "seerr_users" "${config.nixarr.seerr.package}/share/public/os_icon.svg";
+          # Same for Plex, whose root address answers browsers with a 401.
+          plex =
+            tileOnly "plex" "Plex" "plex_users" "${pkgs.plexRaw}/lib/plexmediaserver/Resources/Graphics/dlna-icon-260.png"
+            // {originLanding = "https://plex.${domain}/web/";};
         };
       };
     };
