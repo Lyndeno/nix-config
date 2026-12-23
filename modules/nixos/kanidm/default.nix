@@ -41,6 +41,9 @@ in {
     kanidm-hydra = clientSecret "hydra";
     kanidm-paperless = clientSecret "paperless";
     kanidm-oauth2-proxy = clientSecret "oauth2-proxy";
+    kanidm-lubelogger = clientSecret "lubelogger";
+    # OpenIDConfig__ClientSecret, holding the same client secret as above.
+    lubelogger-oidc.file = ../../../secrets/${config.networking.hostName}/lubelogger_oidc.age;
     oauth2-proxy-cookie.file = ../../../secrets/${config.networking.hostName}/oauth2-proxy_cookie.age;
     # PAPERLESS_SOCIALACCOUNT_PROVIDERS, which embeds the same client secret as above.
     paperless-oidc = {
@@ -90,6 +93,7 @@ in {
             "media_admins"
             "seerr_users"
             "plex_users"
+            "lubelogger_users"
           ];
         };
         groups = {
@@ -104,6 +108,7 @@ in {
           media_admins = {};
           seerr_users = {};
           plex_users = {};
+          lubelogger_users = {};
         };
         systems.oauth2 = {
           grafana = {
@@ -153,6 +158,15 @@ in {
               joinType = "ssv";
               valuesByGroup.immich_admins = ["admin"];
             };
+          };
+          lubelogger = {
+            displayName = "LubeLogger";
+            imageFile = "${config.services.lubelogger.package}/lib/lubelogger/wwwroot/defaults/lubelogger_icon_192.png";
+            originUrl = "https://lubelogger.${domain}/Login/RemoteAuth";
+            originLanding = "https://lubelogger.${domain}/";
+            basicSecretFile = config.age.secrets.kanidm-lubelogger.path;
+            preferShortUsername = true;
+            scopeMaps.lubelogger_users = ["openid" "profile" "email"];
           };
           # Logs in to every gated app, but Kanidm cannot hide its tile, so it doubles as Sonarr's.
           oauth2-proxy = {
@@ -218,6 +232,25 @@ in {
         PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS_CLAIM = "paperless_roles";
         # Checked on every SSO login: leaving paperless_admins revokes superuser.
         PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP = "admin";
+      };
+    };
+
+    # Logins themselves are switched on in LubeLogger's settings page, which also sets the fallback password.
+    lubelogger = {
+      environmentFile = config.age.secrets.lubelogger-oidc.path;
+      settings = {
+        # An SSO login with this email becomes the root user, which owns the existing data.
+        EnableRootUserOIDC = "true";
+        DefaultReminderEmail = "lsanche@${domain}";
+        OpenIDConfig__Name = "Kanidm";
+        OpenIDConfig__ClientId = "lubelogger";
+        OpenIDConfig__AuthURL = "https://${idm}/ui/oauth2";
+        OpenIDConfig__TokenURL = "https://${idm}/oauth2/token";
+        OpenIDConfig__UserInfoURL = "https://${idm}/oauth2/openid/lubelogger/userinfo";
+        OpenIDConfig__JwksURL = "https://${idm}/oauth2/openid/lubelogger/public_key.jwk";
+        OpenIDConfig__RedirectURL = "https://lubelogger.${domain}/Login/RemoteAuth";
+        OpenIDConfig__UsePKCE = "true";
+        OpenIDConfig__ValidateState = "true";
       };
     };
 

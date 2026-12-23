@@ -29,6 +29,8 @@ in {
   "morpheus/paperless_oidc.age".publicKeys = [lsanche morpheus];
   "morpheus/kanidm_oauth2-proxy.age".publicKeys = [lsanche morpheus];
   "morpheus/oauth2-proxy_cookie.age".publicKeys = [lsanche morpheus];
+  "morpheus/kanidm_lubelogger.age".publicKeys = [lsanche morpheus];
+  "morpheus/lubelogger_oidc.age".publicKeys = [lsanche morpheus];
 
   "oracle/nc_db.age".publicKeys = [lsanche oracle];
   "oracle/nc_root_pw.age".publicKeys = [lsanche oracle];
