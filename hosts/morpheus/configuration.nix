@@ -36,6 +36,7 @@
       home-assistant
       plex
       hydra
+      kanidm
       lubelogger
       calibre-web
       asus-desktop

@@ -23,6 +23,8 @@ in {
   "morpheus/immich.age".publicKeys = [lsanche morpheus];
   "morpheus/hydra.age".publicKeys = [lsanche morpheus];
   "morpheus/nix_tokens.age".publicKeys = [lsanche morpheus];
+  "morpheus/kanidm_grafana.age".publicKeys = [lsanche morpheus];
+  "morpheus/kanidm_hydra.age".publicKeys = [lsanche morpheus];
 
   "oracle/nc_db.age".publicKeys = [lsanche oracle];
   "oracle/nc_root_pw.age".publicKeys = [lsanche oracle];

@@ -1,0 +1,120 @@
+# meta.description = "Kanidm identity provider (OIDC/passkeys) for local services"
+{
+  config,
+  pkgs,
+  ...
+}: let
+  inherit (config.networking) domain;
+  idm = "idm.${domain}";
+  bind = "127.0.0.1:8443";
+  certDir = config.security.acme.certs.${domain}.directory;
+
+  # Read by both ends of each OAuth2 client.
+  clientSecret = name: {
+    file = ../../../secrets/${config.networking.hostName}/kanidm_${name}.age;
+    owner = "kanidm";
+    group = name;
+    mode = "0440";
+  };
+in {
+  age.secrets = {
+    kanidm-grafana = clientSecret "grafana";
+    kanidm-hydra = clientSecret "hydra";
+  };
+
+  services = {
+    kanidm = {
+      # Upgrade one minor version at a time.
+      package = pkgs.kanidmWithSecretProvisioning_1_12;
+
+      server = {
+        enable = true;
+        settings = {
+          # Not the apex: passkeys and cookies are bound to this, and changing it breaks them.
+          domain = idm;
+          origin = "https://${idm}";
+          bindaddress = bind;
+          tls_chain = "${certDir}/fullchain.pem";
+          tls_key = "${certDir}/key.pem";
+          online_backup.versions = 7;
+        };
+      };
+
+      client = {
+        enable = true;
+        settings.uri = "https://${idm}";
+      };
+
+      provision = {
+        enable = true;
+        # Removing or renaming a person deletes the account and its passkeys.
+        persons.lsanche = {
+          displayName = "Lyndon Sanche";
+          mailAddresses = ["lsanche@${domain}"];
+          groups = ["grafana_users" "grafana_admins" "hydra_users" "hydra_admins"];
+        };
+        groups = {
+          grafana_users = {};
+          grafana_admins = {};
+          hydra_users = {};
+          hydra_admins = {};
+        };
+        systems.oauth2 = {
+          grafana = {
+            displayName = "Grafana";
+            originUrl = "https://grafana.${domain}/login/generic_oauth";
+            originLanding = "https://grafana.${domain}/login/generic_oauth";
+            basicSecretFile = config.age.secrets.kanidm-grafana.path;
+            preferShortUsername = true;
+            scopeMaps.grafana_users = ["openid" "profile" "email"];
+            claimMaps.grafana_role.valuesByGroup.grafana_admins = ["GrafanaAdmin"];
+          };
+          hydra = {
+            displayName = "Hydra";
+            originUrl = "https://hydra.${domain}/oidc-callback/kanidm";
+            originLanding = "https://hydra.${domain}/oidc-redirect/kanidm";
+            basicSecretFile = config.age.secrets.kanidm-hydra.path;
+            scopeMaps.hydra_users = ["openid" "profile" "email"];
+            claimMaps.hydra_roles.valuesByGroup.hydra_admins = ["admin"];
+          };
+        };
+      };
+    };
+
+    # Kanidm only speaks TLS, so override localProxy's http:// upstream.
+    localProxy.subDomains.idm.extraConfig.proxyPass = "https://${bind}";
+
+    grafana.settings."auth.generic_oauth" = {
+      enabled = true;
+      name = "Kanidm";
+      client_id = "grafana";
+      client_secret = "$__file{${config.age.secrets.kanidm-grafana.path}}";
+      use_pkce = true;
+      scopes = "openid profile email";
+      auth_url = "https://${idm}/ui/oauth2";
+      token_url = "https://${idm}/oauth2/token";
+      api_url = "https://${idm}/oauth2/openid/grafana/userinfo";
+      login_attribute_path = "preferred_username";
+      allow_assign_grafana_admin = true;
+      role_attribute_path = "contains(grafana_role[*], 'GrafanaAdmin') && 'GrafanaAdmin' || 'Viewer'";
+    };
+
+    hydra.extraConfig = ''
+      <oidc>
+        <provider kanidm>
+          display_name = "Kanidm"
+          discovery_url = "https://${idm}/oauth2/openid/hydra/.well-known/openid-configuration"
+          client_id = "hydra"
+          client_secret_file = "${config.age.secrets.kanidm-hydra.path}"
+        </provider>
+      </oidc>
+    '';
+
+    # The live SQLite file would be a torn copy; the online backups are what gets kept.
+    hostBackup.extraExcludes = ["/var/lib/kanidm/kanidm.db*"];
+  };
+
+  # Read the wildcard cert, and restart when it renews.
+  users.users.kanidm.extraGroups = [config.security.acme.certs.${domain}.group];
+  security.acme.certs.${domain}.reloadServices = ["kanidm.service"];
+}

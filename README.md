@@ -89,6 +89,7 @@ pubKeys.nix                       # SSH/Age public keys for hosts and users
 | `hydra` | Hydra continuous-integration server |
 | `hydraCache` | Substitutes builds from the lyndeno Attic cache |
 | `immich` | Immich photo library with a daily RAW/JPG stacking job |
+| `kanidm` | Kanidm identity provider (OIDC/passkeys) for local services |
 | `laptop` | Laptop power management: suspend-then-hibernate, iwd, geolocated timezone |
 | `llama-swap` | llama-swap: on-demand model swapping in front of llama.cpp (Vulkan) |
 | `localProxy` | nginx reverse proxy exposing local services on subdomains |
