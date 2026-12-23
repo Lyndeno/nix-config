@@ -64,6 +64,8 @@ in {
             "hydra_admins"
             "paperless_users"
             "paperless_admins"
+            "immich_users"
+            "immich_admins"
           ];
         };
         groups = {
@@ -73,6 +75,8 @@ in {
           hydra_admins = {};
           paperless_users = {};
           paperless_admins = {};
+          immich_users = {};
+          immich_admins = {};
         };
         systems.oauth2 = {
           grafana = {
@@ -103,6 +107,25 @@ in {
             preferShortUsername = true;
             scopeMaps.paperless_users = ["openid" "profile" "email"];
             claimMaps.paperless_roles.valuesByGroup.paperless_admins = ["admin"];
+          };
+          # The Immich side is set in its admin page: any services.immich.settings makes that page read-only.
+          # Kanidm generates the secret; read it with `kanidm system oauth2 show-basic-secret immich`.
+          immich = {
+            displayName = "Immich";
+            imageFile = "${config.services.immich.package}/lib/node_modules/immich/build/www/manifest-icon-512.maskable.png";
+            originUrl = [
+              "https://immich.${domain}/auth/login"
+              "https://immich.${domain}/user-settings"
+              "app.immich:///oauth-callback"
+            ];
+            originLanding = "https://immich.${domain}/auth/login?autoLaunch=1";
+            preferShortUsername = true;
+            scopeMaps.immich_users = ["openid" "profile" "email"];
+            claimMaps.immich_role = {
+              # Immich compares against a plain string, not an array.
+              joinType = "ssv";
+              valuesByGroup.immich_admins = ["admin"];
+            };
           };
         };
       };
