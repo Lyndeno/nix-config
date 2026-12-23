@@ -1,6 +1,7 @@
 # meta.description = "Kanidm identity provider (OIDC/passkeys) for local services"
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -8,6 +9,25 @@
   idm = "idm.${domain}";
   bind = "127.0.0.1:8443";
   certDir = config.security.acme.certs.${domain}.directory;
+
+  # oauth2-proxy puts Kanidm logins in front of these, as they have no SSO of their own.
+  sso = "sso.${domain}";
+  ssoPort = 4180;
+  gatedApps = ["sonarr" "radarr" "prowlarr"];
+  gatedSettings = {
+    # Turns off the app's own login, so it must never listen beyond localhost.
+    auth.method = "External";
+    server.bindaddress = "localhost";
+  };
+
+  # A client nothing logs in through: it only adds a tile to Kanidm's app page.
+  gatedTile = name: displayName: {
+    inherit displayName;
+    imageFile = "${config.services.${name}.package}/lib/${name}/UI/Content/Images/logo.svg";
+    originUrl = "https://${name}.${domain}/";
+    originLanding = "https://${name}.${domain}/";
+    scopeMaps.media_admins = ["openid"];
+  };
 
   # Read by both ends of each OAuth2 client.
   clientSecret = name: {
@@ -21,6 +41,8 @@ in {
     kanidm-grafana = clientSecret "grafana";
     kanidm-hydra = clientSecret "hydra";
     kanidm-paperless = clientSecret "paperless";
+    kanidm-oauth2-proxy = clientSecret "oauth2-proxy";
+    oauth2-proxy-cookie.file = ../../../secrets/${config.networking.hostName}/oauth2-proxy_cookie.age;
     # PAPERLESS_SOCIALACCOUNT_PROVIDERS, which embeds the same client secret as above.
     paperless-oidc = {
       file = ../../../secrets/${config.networking.hostName}/paperless_oidc.age;
@@ -66,6 +88,7 @@ in {
             "paperless_admins"
             "immich_users"
             "immich_admins"
+            "media_admins"
           ];
         };
         groups = {
@@ -77,6 +100,7 @@ in {
           paperless_admins = {};
           immich_users = {};
           immich_admins = {};
+          media_admins = {};
         };
         systems.oauth2 = {
           grafana = {
@@ -127,12 +151,28 @@ in {
               valuesByGroup.immich_admins = ["admin"];
             };
           };
+          # Logs in to every gated app, but Kanidm cannot hide its tile, so it doubles as Sonarr's.
+          oauth2-proxy = {
+            displayName = "Sonarr";
+            imageFile = "${config.services.sonarr.package}/lib/sonarr/bin/UI/Content/Images/logo.svg";
+            originUrl = "https://${sso}/oauth2/callback";
+            originLanding = "https://sonarr.${domain}/";
+            basicSecretFile = config.age.secrets.kanidm-oauth2-proxy.path;
+            preferShortUsername = true;
+            # The only access check: Kanidm refuses anyone outside this group.
+            scopeMaps.media_admins = ["openid" "profile" "email"];
+          };
+          radarr = gatedTile "radarr" "Radarr";
+          prowlarr = gatedTile "prowlarr" "Prowlarr";
         };
       };
     };
 
     # Kanidm only speaks TLS, so override localProxy's http:// upstream.
-    localProxy.subDomains.idm.extraConfig.proxyPass = "https://${bind}";
+    localProxy.subDomains = {
+      idm.extraConfig.proxyPass = "https://${bind}";
+      sso.port = ssoPort;
+    };
 
     grafana.settings."auth.generic_oauth" = {
       enabled = true;
@@ -172,8 +212,49 @@ in {
       };
     };
 
+    oauth2-proxy = {
+      enable = true;
+      provider = "oidc";
+      clientID = "oauth2-proxy";
+      clientSecretFile = config.age.secrets.kanidm-oauth2-proxy.path;
+      oidcIssuerUrl = "https://${idm}/oauth2/openid/oauth2-proxy";
+      redirectURL = "https://${sso}/oauth2/callback";
+      scope = "openid profile email";
+      httpAddress = "http://127.0.0.1:${toString ssoPort}";
+      reverseProxy = true;
+      trustedProxyIP = ["127.0.0.1"];
+      setXauthrequest = true;
+      email.domains = ["*"];
+      cookie = {
+        domain = ".${domain}";
+        secretFile = config.age.secrets.oauth2-proxy-cookie.path;
+      };
+      extraConfig = {
+        code-challenge-method = "S256";
+        skip-provider-button = true;
+        whitelist-domain = ".${domain}";
+        # Keeps the tokens out of the cookie, which could otherwise outgrow nginx's header buffer.
+        session-cookie-minimal = true;
+      };
+      nginx = {
+        domain = sso;
+        virtualHosts = lib.genAttrs (map (app: "${app}.${domain}") gatedApps) (_: {});
+      };
+    };
+    sonarr.settings = gatedSettings;
+    radarr.settings = gatedSettings;
+    prowlarr.settings = gatedSettings;
+
     # The live SQLite file would be a torn copy; the online backups are what gets kept.
     hostBackup.extraExcludes = ["/var/lib/kanidm/kanidm.db*"];
+  };
+
+  # OIDC discovery runs at startup and needs Kanidm to answer through nginx.
+  systemd.services.oauth2-proxy = {
+    wants = ["kanidm.service" "nginx.service"];
+    after = ["kanidm.service" "nginx.service"];
+    startLimitIntervalSec = 0;
+    serviceConfig.RestartSec = 5;
   };
 
   # Read the wildcard cert, and restart when it renews.
