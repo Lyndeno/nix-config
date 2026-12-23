@@ -21,12 +21,11 @@
   };
 
   # A client nothing logs in through: it only adds a tile to Kanidm's app page.
-  gatedTile = name: displayName: {
-    inherit displayName;
-    imageFile = "${config.services.${name}.package}/lib/${name}/UI/Content/Images/logo.svg";
+  tileOnly = name: displayName: group: imageFile: {
+    inherit displayName imageFile;
     originUrl = "https://${name}.${domain}/";
     originLanding = "https://${name}.${domain}/";
-    scopeMaps.media_admins = ["openid"];
+    scopeMaps.${group} = ["openid"];
   };
 
   # Read by both ends of each OAuth2 client.
@@ -89,6 +88,7 @@ in {
             "immich_users"
             "immich_admins"
             "media_admins"
+            "seerr_users"
           ];
         };
         groups = {
@@ -101,6 +101,7 @@ in {
           immich_users = {};
           immich_admins = {};
           media_admins = {};
+          seerr_users = {};
         };
         systems.oauth2 = {
           grafana = {
@@ -162,8 +163,10 @@ in {
             # The only access check: Kanidm refuses anyone outside this group.
             scopeMaps.media_admins = ["openid" "profile" "email"];
           };
-          radarr = gatedTile "radarr" "Radarr";
-          prowlarr = gatedTile "prowlarr" "Prowlarr";
+          radarr = tileOnly "radarr" "Radarr" "media_admins" "${config.services.radarr.package}/lib/radarr/UI/Content/Images/logo.svg";
+          prowlarr = tileOnly "prowlarr" "Prowlarr" "media_admins" "${config.services.prowlarr.package}/lib/prowlarr/UI/Content/Images/logo.svg";
+          # Seerr keeps its own Plex login, so this group only controls who sees the tile.
+          seerr = tileOnly "seerr" "Seerr" "seerr_users" "${config.nixarr.seerr.package}/share/public/os_icon.svg";
         };
       };
     };
