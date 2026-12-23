@@ -112,7 +112,7 @@ in {
           # Kanidm generates the secret; read it with `kanidm system oauth2 show-basic-secret immich`.
           immich = {
             displayName = "Immich";
-            imageFile = "${config.services.immich.package}/lib/node_modules/immich/build/www/manifest-icon-512.maskable.png";
+            imageFile = "${config.services.immich.package}/lib/node_modules/immich/build/www/icon.svg";
             originUrl = [
               "https://immich.${domain}/auth/login"
               "https://immich.${domain}/user-settings"
