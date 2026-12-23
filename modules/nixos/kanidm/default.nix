@@ -62,6 +62,7 @@ in {
         systems.oauth2 = {
           grafana = {
             displayName = "Grafana";
+            imageFile = "${config.services.grafana.package}/share/grafana/public/img/grafana_icon.svg";
             originUrl = "https://grafana.${domain}/login/generic_oauth";
             originLanding = "https://grafana.${domain}/login/generic_oauth";
             basicSecretFile = config.age.secrets.kanidm-grafana.path;
@@ -71,6 +72,7 @@ in {
           };
           hydra = {
             displayName = "Hydra";
+            imageFile = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg";
             originUrl = "https://hydra.${domain}/oidc-callback/kanidm";
             originLanding = "https://hydra.${domain}/oidc-redirect/kanidm";
             basicSecretFile = config.age.secrets.kanidm-hydra.path;
