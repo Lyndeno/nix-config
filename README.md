@@ -98,7 +98,7 @@ pubKeys.nix                       # SSH/Age public keys for hosts and users
 | `monitoring` | Prometheus, exporters and provisioned Grafana dashboards |
 | `msmtp` | System mail relay via msmtp (Fastmail) |
 | `niri` | Niri scrolling Wayland compositor |
-| `nixarr` | Media automation stack (Sonarr/Radarr/Bazarr/Prowlarr/Transmission) behind a VPN |
+| `nixarr` | Media automation stack (Sonarr/Radarr/Bazarr/Prowlarr/Shelfmark/Transmission) behind a VPN |
 | `paperless` | Paperless-ngx document management with a Samba consumption share |
 | `plex` | Plex Media Server |
 | `postgresql` | PostgreSQL database server |

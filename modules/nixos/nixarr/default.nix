@@ -1,4 +1,4 @@
-# meta.description = "Media automation stack (Sonarr/Radarr/Bazarr/Prowlarr/Transmission) behind a VPN"
+# meta.description = "Media automation stack (Sonarr/Radarr/Bazarr/Prowlarr/Shelfmark/Transmission) behind a VPN"
 {
   config,
   inputs,
@@ -22,6 +22,7 @@
 in {
   imports = [
     inputs.nixarr.nixosModules.default
+    ./shelfmark.nix
   ];
 
   age.secrets = {
@@ -33,10 +34,10 @@ in {
     };
   };
 
-  # The VPN namespace forwards the UI port from other devices straight to Transmission, skipping nginx, and
-  # Bazarr listens on every address. Drop both in the raw table, which runs before that forwarding.
+  # The VPN namespace forwards its services' ports from other devices straight to them, skipping nginx, and
+  # Bazarr listens on every address. Drop them in the raw table, which runs before that forwarding.
   networking.firewall = let
-    ports = lib.concatMapStringsSep "," toString [uiPort config.nixarr.bazarr.port];
+    ports = lib.concatMapStringsSep "," toString [uiPort config.nixarr.bazarr.port config.nixarr.shelfmark.port];
     rule = "PREROUTING ! -i lo -p tcp -m multiport --dports ${ports} -j DROP";
   in {
     allowedTCPPorts = [config.nixarr.transmission.peerPort];
@@ -152,6 +153,7 @@ in {
       radarr = gatedApp "Radarr" "${config.services.radarr.package}/lib/radarr/UI/Content/Images/logo.svg";
       prowlarr = gatedApp "Prowlarr" "${config.services.prowlarr.package}/lib/prowlarr/UI/Content/Images/logo.svg";
       bazarr = gatedApp "Bazarr" "${config.nixarr.bazarr.package}/lib/bazarr/frontend/build/images/logo128.png";
+      shelfmark = gatedApp "Shelfmark" "${config.nixarr.shelfmark.package}/libexec/frontend-dist/logo.png";
       transmission =
         gatedApp "Transmission" "${config.services.transmission.package}/share/transmission/public_html/images/favicon.svg"
         // {landing = "/transmission/web/";};
