@@ -1,4 +1,4 @@
-# meta.description = "Media automation stack (Sonarr/Radarr/Prowlarr/Transmission) behind a VPN"
+# meta.description = "Media automation stack (Sonarr/Radarr/Bazarr/Prowlarr/Shelfmark/Transmission) behind a VPN"
 {
   config,
   inputs,
@@ -22,6 +22,7 @@
 in {
   imports = [
     inputs.nixarr.nixosModules.default
+    ./shelfmark.nix
   ];
 
   age.secrets = {
@@ -33,10 +34,11 @@ in {
     };
   };
 
-  # The VPN namespace forwards the UI port from other devices straight to Transmission, skipping nginx.
-  # Drop it in the raw table, which runs before that forwarding.
+  # The VPN namespace forwards its services' ports from other devices straight to them, skipping nginx, and
+  # Bazarr listens on every address. Drop them in the raw table, which runs before that forwarding.
   networking.firewall = let
-    rule = "PREROUTING ! -i lo -p tcp --dport ${toString uiPort} -j DROP";
+    ports = lib.concatMapStringsSep "," toString [uiPort config.nixarr.bazarr.port config.nixarr.shelfmark.port];
+    rule = "PREROUTING ! -i lo -p tcp -m multiport --dports ${ports} -j DROP";
   in {
     allowedTCPPorts = [config.nixarr.transmission.peerPort];
     extraCommands = ''
@@ -91,6 +93,48 @@ in {
       exporter.listenAddr = "127.0.0.1";
     };
     seerr.enable = true;
+    bazarr.enable = true;
+
+    # Adds the TRaSH Guides profiles alongside the existing ones; titles are moved to them by hand.
+    recyclarr = {
+      enable = true;
+      configuration = let
+        profiles = lib.mapAttrsToList (name: trash_id: {
+          name = "${name} (Recyclarr)";
+          inherit trash_id;
+          reset_unmatched_scores.enabled = true;
+        });
+      in {
+        radarr.radarr = {
+          base_url = "http://localhost:${toString config.nixarr.radarr.port}";
+          api_key = "!env_var RADARR_API_KEY";
+          quality_profiles = profiles {
+            "HD Bluray + WEB" = "d1d67249d3890e49bc12e275d989a7e9";
+            "Remux + WEB 2160p" = "fd161a61e3ab826d3a22d53f935696dd";
+          };
+          # The guide blocks x265 below 4K. Outscore its best x264 groups (1800) to prefer it instead.
+          custom_formats = [
+            {
+              trash_ids = ["dc98083864ea246d05a42df0d05f81cc"]; # x265 (HD)
+              assign_scores_to = [
+                {
+                  trash_id = "d1d67249d3890e49bc12e275d989a7e9"; # HD Bluray + WEB
+                  score = 2000;
+                }
+              ];
+            }
+          ];
+        };
+        sonarr.sonarr = {
+          base_url = "http://localhost:${toString config.nixarr.sonarr.port}";
+          api_key = "!env_var SONARR_API_KEY";
+          quality_profiles = profiles {
+            "WEB-1080p" = "72dae194fc92bf828f32cde7744e51a1";
+            "WEB-2160p" = "d1498e7d189fbe6c7110ceaabb7473e6";
+          };
+        };
+      };
+    };
 
     # exportarr for each *arr plus the VPN's wireguard exporter.
     exporters.enable = true;
@@ -108,6 +152,8 @@ in {
       sonarr = gatedApp "Sonarr" "${config.services.sonarr.package}/lib/sonarr/bin/UI/Content/Images/logo.svg";
       radarr = gatedApp "Radarr" "${config.services.radarr.package}/lib/radarr/UI/Content/Images/logo.svg";
       prowlarr = gatedApp "Prowlarr" "${config.services.prowlarr.package}/lib/prowlarr/UI/Content/Images/logo.svg";
+      bazarr = gatedApp "Bazarr" "${config.nixarr.bazarr.package}/lib/bazarr/frontend/build/images/logo128.png";
+      shelfmark = gatedApp "Shelfmark" "${config.nixarr.shelfmark.package}/libexec/frontend-dist/logo.png";
       transmission =
         gatedApp "Transmission" "${config.services.transmission.package}/share/transmission/public_html/images/favicon.svg"
         // {landing = "/transmission/web/";};
@@ -147,13 +193,17 @@ in {
     };
 
     localProxy.subDomains = let
-      inherit (config.nixarr) radarr sonarr seerr prowlarr transmission;
+      inherit (config.nixarr) radarr sonarr seerr prowlarr transmission bazarr;
     in {
       radarr = {inherit (radarr) port;};
       sonarr = {inherit (sonarr) port;};
       seerr = {inherit (seerr) port;};
       prowlarr = {inherit (prowlarr) port;};
       transmission = {port = transmission.uiPort;};
+      bazarr = {
+        inherit (bazarr) port;
+        extraConfig.proxyWebsockets = true;
+      };
     };
   };
 }

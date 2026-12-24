@@ -1,12 +1,22 @@
 # meta.description = "Calibre-Web ebook library server"
 {
   config,
+  lib,
   pkgs,
   ...
 }: {
   services = {
     calibre-web = {
       enable = true;
+      # Calibre only embeds the library cover when it also exports it, so drop the flag that skips it.
+      package = pkgs.calibre-web.overrideAttrs (old: {
+        postPatch =
+          (old.postPatch or "")
+          + ''
+            substituteInPlace $(find . -name embed_helper.py) \
+              --replace-fail " '--dont-save-cover'," ""
+          '';
+      });
       listen.port = 8083;
       options = {
         enableBookUploading = true;
@@ -35,4 +45,7 @@
       inherit (config.services.calibre-web.listen) port;
     };
   };
+
+  # Calibre lowers the priority of its workers, which the upstream filter kills them for.
+  systemd.services.calibre-web.serviceConfig.SystemCallFilter = lib.mkAfter ["setpriority"];
 }
