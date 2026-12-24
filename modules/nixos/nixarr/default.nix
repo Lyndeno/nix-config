@@ -4,14 +4,49 @@
   inputs,
   lib,
   ...
-}: {
+}: let
+  inherit (config.networking) domain;
+  inherit (config.nixarr.transmission) uiPort;
+
+  # The gate handles logins, so the app's own is off and it must never listen beyond localhost.
+  gatedSettings = {
+    auth.method = "External";
+    server.bindaddress = "localhost";
+  };
+
+  gatedApp = displayName: icon: {
+    inherit displayName icon;
+    groups = ["media_admins"];
+    gate.enable = true;
+  };
+in {
   imports = [
     inputs.nixarr.nixosModules.default
   ];
 
-  age.secrets.vpn.file = ../../../secrets/vpn.age;
+  age.secrets = {
+    vpn.file = ../../../secrets/vpn.age;
+    # Login for Transmission's phone app, which cannot go through Kanidm.
+    transmission-htpasswd = {
+      file = ../../../secrets/${config.networking.hostName}/transmission_htpasswd.age;
+      owner = config.services.nginx.user;
+    };
+  };
 
-  networking.firewall.allowedTCPPorts = [config.nixarr.transmission.peerPort];
+  # The VPN namespace forwards the UI port from other devices straight to Transmission, skipping nginx.
+  # Drop it in the raw table, which runs before that forwarding.
+  networking.firewall = let
+    rule = "PREROUTING ! -i lo -p tcp --dport ${toString uiPort} -j DROP";
+  in {
+    allowedTCPPorts = [config.nixarr.transmission.peerPort];
+    extraCommands = ''
+      ip46tables -t raw -D ${rule} 2>/dev/null || true
+      ip46tables -t raw -I ${rule}
+    '';
+    extraStopCommands = ''
+      ip46tables -t raw -D ${rule} 2>/dev/null || true
+    '';
+  };
 
   nixarr = {
     enable = true;
@@ -37,7 +72,7 @@
         seed-queue-size = 50;
         preallocation = 0;
         rpc-host-whitelist-enabled = true;
-        rpc-host-whitelist = "transmission.${config.networking.domain}";
+        rpc-host-whitelist = "transmission.${domain}";
         peer-limit-global = 1000;
         peer-limit-per-torrent = 500;
       };
@@ -65,13 +100,56 @@
     # Unscraped; node_exporter's systemd collector covers it.
     prometheus.exporters.systemd.enable = lib.mkForce false;
 
-    # nixarr's host-side proxy to the namespaced wireguard exporter listens on 0.0.0.0.
-    nginx.virtualHosts."127.0.0.1:${toString config.nixarr.wireguard.exporter.port}".listen = lib.mkForce [
-      {
-        addr = "127.0.0.1";
-        inherit (config.nixarr.wireguard.exporter) port;
-      }
-    ];
+    sonarr.settings = gatedSettings;
+    radarr.settings = gatedSettings;
+    prowlarr.settings = gatedSettings;
+
+    sso.apps = {
+      # Kanidm cannot hide the tile of the gate's own client, so it doubles as Sonarr's.
+      sonarr = gatedApp "Sonarr" "${config.services.sonarr.package}/lib/sonarr/bin/UI/Content/Images/logo.svg" // {tile = false;};
+      oauth2-proxy = {
+        inherit (config.services.sso.apps.sonarr) displayName icon;
+        landing = "https://sonarr.${domain}/";
+      };
+      radarr = gatedApp "Radarr" "${config.services.radarr.package}/lib/radarr/UI/Content/Images/logo.svg";
+      prowlarr = gatedApp "Prowlarr" "${config.services.prowlarr.package}/lib/prowlarr/UI/Content/Images/logo.svg";
+      transmission =
+        gatedApp "Transmission" "${config.services.transmission.package}/share/transmission/public_html/images/favicon.svg"
+        // {landing = "/transmission/web/";};
+      # Seerr keeps its own Plex login, so its group only controls who sees the tile.
+      seerr = {
+        displayName = "Seerr";
+        icon = "${config.nixarr.seerr.package}/share/public/os_icon.svg";
+      };
+    };
+
+    nginx.virtualHosts = {
+      # The web UI and phone apps share this path, so take either a gate session or the app's password.
+      "transmission.${domain}".locations."= /transmission/rpc" = {
+        proxyPass = "http://localhost:${toString uiPort}";
+        extraConfig = ''
+          satisfy any;
+          auth_basic "Transmission";
+          auth_basic_user_file ${config.age.secrets.transmission-htpasswd.path};
+          proxy_set_header Authorization "";
+          # Replaces the inherited 401 redirect to Kanidm, which an app cannot follow.
+          error_page 418 = @redirectToAuth2ProxyLogin;
+        '';
+      };
+      # nixarr's host-side proxies to the VPN namespace listen on 0.0.0.0, which would skip the gate.
+      "127.0.0.1:${toString uiPort}".listen = lib.mkForce [
+        {
+          addr = "127.0.0.1";
+          port = uiPort;
+        }
+      ];
+      "127.0.0.1:${toString config.nixarr.wireguard.exporter.port}".listen = lib.mkForce [
+        {
+          addr = "127.0.0.1";
+          inherit (config.nixarr.wireguard.exporter) port;
+        }
+      ];
+    };
 
     localProxy.subDomains = let
       inherit (config.nixarr) radarr sonarr seerr prowlarr transmission;

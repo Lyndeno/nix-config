@@ -91,7 +91,25 @@ in {
           context = ci/hydra:nix-config
           inputs = src
         </githubrollup>
+
+        <oidc>
+          <provider kanidm>
+            display_name = "Kanidm"
+            discovery_url = "${config.services.sso.apps.hydra.endpoints.discovery}"
+            client_id = "hydra"
+            client_secret_file = "${config.age.secrets.kanidm-hydra.path}"
+          </provider>
+        </oidc>
       '';
+    };
+
+    sso.apps.hydra = {
+      displayName = "Hydra";
+      icon = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg";
+      callbacks = ["/oidc-callback/kanidm"];
+      landing = "/oidc-redirect/kanidm";
+      shortUsername = false;
+      adminRole.claim = "hydra_roles";
     };
 
     localProxy.subDomains.hydra = {
