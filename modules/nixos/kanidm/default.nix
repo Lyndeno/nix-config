@@ -13,7 +13,7 @@
   # oauth2-proxy puts Kanidm logins in front of these, as they have no SSO of their own.
   sso = "sso.${domain}";
   ssoPort = 4180;
-  gatedApps = ["sonarr" "radarr" "prowlarr" "transmission"];
+  gatedApps = ["sonarr" "radarr" "prowlarr" "transmission" "books"];
   gatedSettings = {
     # Turns off the app's own login, so it must never listen beyond localhost.
     auth.method = "External";
@@ -203,6 +203,7 @@ in {
           transmission =
             tileOnly "transmission" "Transmission" "media_admins" "${config.services.transmission.package}/share/transmission/public_html/images/favicon.svg"
             // {originLanding = "https://transmission.${domain}/transmission/web/";};
+          books = tileOnly "books" "Calibre-Web" "media_admins" "${config.services.calibre-web.package}/${pkgs.python3.sitePackages}/calibreweb/cps/static/icon.svg";
           # Seerr keeps its own Plex login, so this group only controls who sees the tile.
           seerr = tileOnly "seerr" "Seerr" "seerr_users" "${config.nixarr.seerr.package}/share/public/os_icon.svg";
           # Same for Plex, whose root address answers browsers with a 401.
@@ -309,7 +310,28 @@ in {
     radarr.settings = gatedSettings;
     prowlarr.settings = gatedSettings;
 
+    # Signs in the existing account whose name matches the Kanidm username.
+    calibre-web.options.reverseProxyAuth = {
+      enable = true;
+      header = "X-Remote-User";
+    };
+
     nginx.virtualHosts = {
+      "books.${domain}".locations = {
+        "/".extraConfig = ''
+          auth_request_set $preferred_username $upstream_http_x_auth_request_preferred_username;
+          proxy_set_header X-Remote-User $preferred_username;
+        '';
+        # E-readers cannot go through Kanidm, so these keep Calibre-Web's own sync token and password.
+        # The header must be cleared here, or a client could send it to sign in as anyone.
+        "~ ^/(kobo|opds)(/|$)" = {
+          proxyPass = "http://localhost:${toString config.services.calibre-web.listen.port}";
+          extraConfig = ''
+            auth_request off;
+            proxy_set_header X-Remote-User "";
+          '';
+        };
+      };
       # The web UI and phone apps share this path, so take either a gate session or the app's password.
       "transmission.${domain}".locations."= /transmission/rpc" = {
         proxyPass = "http://localhost:${toString config.nixarr.transmission.uiPort}";
