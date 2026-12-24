@@ -92,6 +92,47 @@ in {
     };
     seerr.enable = true;
 
+    # Adds the TRaSH Guides profiles alongside the existing ones; titles are moved to them by hand.
+    recyclarr = {
+      enable = true;
+      configuration = let
+        profiles = lib.mapAttrsToList (name: trash_id: {
+          name = "${name} (Recyclarr)";
+          inherit trash_id;
+          reset_unmatched_scores.enabled = true;
+        });
+      in {
+        radarr.radarr = {
+          base_url = "http://localhost:${toString config.nixarr.radarr.port}";
+          api_key = "!env_var RADARR_API_KEY";
+          quality_profiles = profiles {
+            "HD Bluray + WEB" = "d1d67249d3890e49bc12e275d989a7e9";
+            "Remux + WEB 2160p" = "fd161a61e3ab826d3a22d53f935696dd";
+          };
+          # The guide blocks x265 below 4K. Outscore its best x264 groups (1800) to prefer it instead.
+          custom_formats = [
+            {
+              trash_ids = ["dc98083864ea246d05a42df0d05f81cc"]; # x265 (HD)
+              assign_scores_to = [
+                {
+                  trash_id = "d1d67249d3890e49bc12e275d989a7e9"; # HD Bluray + WEB
+                  score = 2000;
+                }
+              ];
+            }
+          ];
+        };
+        sonarr.sonarr = {
+          base_url = "http://localhost:${toString config.nixarr.sonarr.port}";
+          api_key = "!env_var SONARR_API_KEY";
+          quality_profiles = profiles {
+            "WEB-1080p" = "72dae194fc92bf828f32cde7744e51a1";
+            "WEB-2160p" = "d1498e7d189fbe6c7110ceaabb7473e6";
+          };
+        };
+      };
+    };
+
     # exportarr for each *arr plus the VPN's wireguard exporter.
     exporters.enable = true;
   };
