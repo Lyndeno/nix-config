@@ -1,4 +1,4 @@
-# meta.description = "Media automation stack (Sonarr/Radarr/Prowlarr/Transmission) behind a VPN"
+# meta.description = "Media automation stack (Sonarr/Radarr/Bazarr/Prowlarr/Transmission) behind a VPN"
 {
   config,
   inputs,
@@ -33,10 +33,11 @@ in {
     };
   };
 
-  # The VPN namespace forwards the UI port from other devices straight to Transmission, skipping nginx.
-  # Drop it in the raw table, which runs before that forwarding.
+  # The VPN namespace forwards the UI port from other devices straight to Transmission, skipping nginx, and
+  # Bazarr listens on every address. Drop both in the raw table, which runs before that forwarding.
   networking.firewall = let
-    rule = "PREROUTING ! -i lo -p tcp --dport ${toString uiPort} -j DROP";
+    ports = lib.concatMapStringsSep "," toString [uiPort config.nixarr.bazarr.port];
+    rule = "PREROUTING ! -i lo -p tcp -m multiport --dports ${ports} -j DROP";
   in {
     allowedTCPPorts = [config.nixarr.transmission.peerPort];
     extraCommands = ''
@@ -91,6 +92,7 @@ in {
       exporter.listenAddr = "127.0.0.1";
     };
     seerr.enable = true;
+    bazarr.enable = true;
 
     # Adds the TRaSH Guides profiles alongside the existing ones; titles are moved to them by hand.
     recyclarr = {
@@ -149,6 +151,7 @@ in {
       sonarr = gatedApp "Sonarr" "${config.services.sonarr.package}/lib/sonarr/bin/UI/Content/Images/logo.svg";
       radarr = gatedApp "Radarr" "${config.services.radarr.package}/lib/radarr/UI/Content/Images/logo.svg";
       prowlarr = gatedApp "Prowlarr" "${config.services.prowlarr.package}/lib/prowlarr/UI/Content/Images/logo.svg";
+      bazarr = gatedApp "Bazarr" "${config.nixarr.bazarr.package}/lib/bazarr/frontend/build/images/logo128.png";
       transmission =
         gatedApp "Transmission" "${config.services.transmission.package}/share/transmission/public_html/images/favicon.svg"
         // {landing = "/transmission/web/";};
@@ -188,13 +191,17 @@ in {
     };
 
     localProxy.subDomains = let
-      inherit (config.nixarr) radarr sonarr seerr prowlarr transmission;
+      inherit (config.nixarr) radarr sonarr seerr prowlarr transmission bazarr;
     in {
       radarr = {inherit (radarr) port;};
       sonarr = {inherit (sonarr) port;};
       seerr = {inherit (seerr) port;};
       prowlarr = {inherit (prowlarr) port;};
       transmission = {port = transmission.uiPort;};
+      bazarr = {
+        inherit (bazarr) port;
+        extraConfig.proxyWebsockets = true;
+      };
     };
   };
 }
