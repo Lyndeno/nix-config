@@ -13,6 +13,7 @@
       "immich_users"
       "immich_admins"
       "media_admins"
+      "books_users"
       "seerr_users"
       "plex_users"
       "lubelogger_users"

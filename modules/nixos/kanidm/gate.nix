@@ -8,7 +8,9 @@
   inherit (config.networking) domain;
   sso = "sso.${domain}";
   port = 4180;
+  claim = "gated_apps";
   gated = lib.filterAttrs (_: app: app.gate.enable) config.services.sso.apps;
+  groups = lib.unique (lib.concatMap (app: app.groups) (lib.attrValues gated));
 in {
   options.services.sso.apps = mkOption {
     type = types.attrsOf (types.submodule {
@@ -33,10 +35,17 @@ in {
 
     services = {
       sso.apps.oauth2-proxy = {
+        # Kanidm cannot hide the tile of a client that does logins.
+        displayName = "App gate";
+        icon = "${config.services.kanidm.package}/ui/hpkg/img/logo-square.svg";
+        landing = "${config.services.kanidm.server.settings.origin}/ui/apps";
         callbacks = ["https://${sso}/oauth2/callback"];
-        # The only access check: a member of any gated app's groups gets into all of them.
-        groups = lib.unique (lib.concatMap (app: app.groups) (lib.attrValues gated));
+        inherit groups;
       };
+
+      # Lists the gated apps each person may open; nginx has oauth2-proxy check it for every site.
+      kanidm.provision.systems.oauth2.oauth2-proxy.claimMaps.${claim}.valuesByGroup =
+        lib.genAttrs groups (group: lib.attrNames (lib.filterAttrs (_: app: lib.elem group app.groups) gated));
 
       localProxy.subDomains.sso.port = port;
 
@@ -60,13 +69,14 @@ in {
         extraConfig = {
           code-challenge-method = "S256";
           skip-provider-button = true;
+          oidc-groups-claim = claim;
           whitelist-domain = ".${domain}";
           # Keeps the tokens out of the cookie, which could otherwise outgrow nginx's header buffer.
           session-cookie-minimal = true;
         };
         nginx = {
           domain = sso;
-          virtualHosts = lib.mapAttrs' (name: _: lib.nameValuePair "${name}.${domain}" {}) gated;
+          virtualHosts = lib.mapAttrs' (name: _: lib.nameValuePair "${name}.${domain}" {allowed_groups = [name];}) gated;
         };
       };
 

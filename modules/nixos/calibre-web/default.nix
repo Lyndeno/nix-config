@@ -23,7 +23,6 @@
     sso.apps.books = {
       displayName = "Calibre-Web";
       icon = "${config.services.calibre-web.package}/${pkgs.python3.sitePackages}/calibreweb/cps/static/icon.svg";
-      groups = ["media_admins"];
       gate = {
         enable = true;
         userHeader = "X-Remote-User";

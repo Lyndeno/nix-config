@@ -63,11 +63,6 @@ in {
           default = "/";
           description = "Where the tile leads, as a path on the app or a full URL.";
         };
-        tile = mkOption {
-          type = types.bool;
-          default = true;
-          description = "Whether to create a Kanidm client, and with it a tile.";
-        };
         callbacks = mkOption {
           type = types.listOf types.str;
           default = [];
@@ -76,7 +71,7 @@ in {
         groups = mkOption {
           type = types.listOf types.str;
           default = ["${name}_users"];
-          description = "Groups that see the tile and, if there is an OIDC login, may use it.";
+          description = "Groups that see the tile and, if there is an OIDC login or a gate, may use it.";
         };
         shortUsername = mkOption {
           type = types.bool;
@@ -133,7 +128,7 @@ in {
       groups = lib.genAttrs (lib.concatLists (lib.mapAttrsToList (name: app:
         app.groups ++ lib.optional (app.adminRole != null) "${name}_admins")
       apps)) (_: {});
-      systems.oauth2 = lib.mapAttrs mkClient (lib.filterAttrs (_: app: app.tile) apps);
+      systems.oauth2 = lib.mapAttrs mkClient apps;
     };
 
     age.secrets = lib.mapAttrs' (name: _:

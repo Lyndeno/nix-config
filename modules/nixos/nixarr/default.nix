@@ -105,12 +105,7 @@ in {
     prowlarr.settings = gatedSettings;
 
     sso.apps = {
-      # Kanidm cannot hide the tile of the gate's own client, so it doubles as Sonarr's.
-      sonarr = gatedApp "Sonarr" "${config.services.sonarr.package}/lib/sonarr/bin/UI/Content/Images/logo.svg" // {tile = false;};
-      oauth2-proxy = {
-        inherit (config.services.sso.apps.sonarr) displayName icon;
-        landing = "https://sonarr.${domain}/";
-      };
+      sonarr = gatedApp "Sonarr" "${config.services.sonarr.package}/lib/sonarr/bin/UI/Content/Images/logo.svg";
       radarr = gatedApp "Radarr" "${config.services.radarr.package}/lib/radarr/UI/Content/Images/logo.svg";
       prowlarr = gatedApp "Prowlarr" "${config.services.prowlarr.package}/lib/prowlarr/UI/Content/Images/logo.svg";
       transmission =
