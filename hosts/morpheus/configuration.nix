@@ -9,6 +9,7 @@
       inputs.disko.nixosModules.default
       ./disko.nix
       ./borgbackup
+      ./sso.nix
     ]
     ++ (with flake.nixosModules; [
       common
@@ -36,6 +37,7 @@
       home-assistant
       plex
       hydra
+      kanidm
       lubelogger
       calibre-web
       asus-desktop

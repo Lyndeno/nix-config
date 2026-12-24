@@ -326,6 +326,22 @@ in {
         security.secret_key = "$__file{${config.services.grafana.dataDir}/secret_key}";
         analytics.reporting_enabled = false;
         dashboards.default_home_dashboard_path = "${dashboards}/home.json";
+        "auth.generic_oauth" = let
+          inherit (config.services.sso.apps.grafana) endpoints;
+        in {
+          enabled = true;
+          name = "Kanidm";
+          client_id = "grafana";
+          client_secret = "$__file{${config.age.secrets.kanidm-grafana.path}}";
+          use_pkce = true;
+          scopes = "openid profile email";
+          auth_url = endpoints.authorize;
+          token_url = endpoints.token;
+          api_url = endpoints.userinfo;
+          login_attribute_path = "preferred_username";
+          allow_assign_grafana_admin = true;
+          role_attribute_path = "contains(grafana_role[*], 'GrafanaAdmin') && 'GrafanaAdmin' || 'Viewer'";
+        };
       };
 
       provision = {
@@ -354,6 +370,17 @@ in {
             }
           ];
         };
+      };
+    };
+
+    sso.apps.grafana = {
+      displayName = "Grafana";
+      icon = "${config.services.grafana.package}/share/grafana/public/img/grafana_icon.svg";
+      callbacks = ["/login/generic_oauth"];
+      landing = "/login/generic_oauth";
+      adminRole = {
+        claim = "grafana_role";
+        value = "GrafanaAdmin";
       };
     };
 

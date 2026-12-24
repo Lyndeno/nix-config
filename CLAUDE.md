@@ -95,6 +95,8 @@ Modules in `modules/nixos/` and `modules/home/` each have a `default.nix`. They 
 - **common** (nixos) — Base system config: Stylix theming, systemd, security, Tailscale, Nix settings
 - **desktop** (nixos) — GNOME/Wayland setup; **niri** — Niri Wayland compositor
 - **server** (nixos) — Server hardening and base services
+- **localProxy** (nixos) — nginx reverse proxy; services declare `services.localProxy.subDomains.<name>`
+- **kanidm** (nixos) — Single sign-on; services declare `services.sso.apps.<name>`
 - **lsanche** (home) — User-level config: Git, SSH keys pulled from `pubKeys.nix`
 - **shell** (home) — Fish shell + Starship, Atuin, Bat, Eza, FZF
 
@@ -108,6 +110,23 @@ Stylix is used globally for theming. Base color scheme is Gruvbox Dark Hard with
 2. Run `agenix -e secrets/<name>.age` to create/edit the encrypted file
 3. Reference in a module: `age.secrets.<name>.file = ../../secrets/<name>.age;`
 4. Use the decrypted path: `config.age.secrets.<name>.path`
+
+### Adding a Service to morpheus
+
+**Before writing the module, ask the user** (skip anything they already answered):
+
+1. **Local proxy** — should it be served at `<name>.<domain>`? If so, set `services.localProxy.subDomains.<name>`.
+2. **Kanidm** — should it use single sign-on? If so, check what the service supports, recommend one, and
+   declare it in `services.sso.apps.<name>`:
+   - **OIDC login** — the service supports OpenID Connect: set `callbacks`, plus its own login settings.
+   - **Gate** — it does not: set `gate.enable`. Needs the local proxy. Make sure the service listens on
+     localhost only, and ask whether any app or API client needs a path left outside the gate (`gate.bypass`).
+   - **Tile only** — it keeps its own login: leave both unset.
+3. **Access** — who should have it? Groups default to `<name>_users`; add people, or the `family` group, in
+   `hosts/morpheus/sso.nix`.
+
+Keep all of this in the service's own module, not in `modules/nixos/kanidm`. The options are documented in
+`modules/nixos/kanidm/apps.nix` and `gate.nix`.
 
 ### Adding a New Host
 

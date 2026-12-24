@@ -23,6 +23,15 @@ in {
   "morpheus/immich.age".publicKeys = [lsanche morpheus];
   "morpheus/hydra.age".publicKeys = [lsanche morpheus];
   "morpheus/nix_tokens.age".publicKeys = [lsanche morpheus];
+  "morpheus/kanidm_grafana.age".publicKeys = [lsanche morpheus];
+  "morpheus/kanidm_hydra.age".publicKeys = [lsanche morpheus];
+  "morpheus/kanidm_paperless.age".publicKeys = [lsanche morpheus];
+  "morpheus/paperless_oidc.age".publicKeys = [lsanche morpheus];
+  "morpheus/kanidm_oauth2-proxy.age".publicKeys = [lsanche morpheus];
+  "morpheus/oauth2-proxy_cookie.age".publicKeys = [lsanche morpheus];
+  "morpheus/kanidm_lubelogger.age".publicKeys = [lsanche morpheus];
+  "morpheus/lubelogger_oidc.age".publicKeys = [lsanche morpheus];
+  "morpheus/transmission_htpasswd.age".publicKeys = [lsanche morpheus];
 
   "oracle/nc_db.age".publicKeys = [lsanche oracle];
   "oracle/nc_root_pw.age".publicKeys = [lsanche oracle];

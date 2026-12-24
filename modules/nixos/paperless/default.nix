@@ -1,8 +1,15 @@
 # meta.description = "Paperless-ngx document management with a Samba consumption share"
 {config, ...}: {
+  # PAPERLESS_SOCIALACCOUNT_PROVIDERS, which embeds the same client secret as kanidm_paperless.age.
+  age.secrets.paperless-oidc = {
+    file = ../../../secrets/${config.networking.hostName}/paperless_oidc.age;
+    owner = "paperless";
+  };
+
   services = {
     paperless = {
       enable = true;
+      environmentFile = config.age.secrets.paperless-oidc.path;
       database.createLocally = true;
       settings = {
         PAPERLESS_URL = "https://paperless.${config.networking.domain}";
@@ -24,6 +31,13 @@
         PAPERLESS_AI_LLM_REQUEST_TIMEOUT = 300;
         PAPERLESS_AI_LLM_EMBEDDING_BACKEND = "openai-like";
         PAPERLESS_AI_LLM_EMBEDDING_MODEL = "qwen3-embedding-0.6b";
+
+        PAPERLESS_APPS = "allauth.socialaccount.providers.openid_connect";
+        # /accounts/login/?loggedout=1 still shows the password form.
+        PAPERLESS_REDIRECT_LOGIN_TO_SSO = true;
+        PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS_CLAIM = "paperless_roles";
+        # Checked on every SSO login: leaving paperless_admins revokes superuser.
+        PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP = "admin";
       };
       consumptionDirIsPublic = true;
       configureTika = true;
@@ -49,6 +63,14 @@
           "force group" = "paperless";
         };
       };
+    };
+
+    sso.apps.paperless = {
+      displayName = "Paperless";
+      icon = "${config.services.paperless.package}/lib/paperless-ngx/static/frontend/en-US/icon-512.png";
+      callbacks = ["/accounts/oidc/kanidm/login/callback/"];
+      landing = "/accounts/oidc/kanidm/login/";
+      adminRole.claim = "paperless_roles";
     };
 
     localProxy.subDomains.paperless = {

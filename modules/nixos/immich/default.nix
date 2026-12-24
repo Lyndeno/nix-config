@@ -12,6 +12,24 @@
       enable = true;
       mediaLocation = "/data/bigpool/immich/data";
     };
+    # The Immich side is set in its admin page: any services.immich.settings makes that page read-only.
+    # Kanidm generates the secret; read it with `kanidm system oauth2 show-basic-secret immich`.
+    sso.apps.immich = {
+      displayName = "Immich";
+      icon = "${config.services.immich.package}/lib/node_modules/immich/build/www/icon.svg";
+      callbacks = [
+        "/auth/login"
+        "/user-settings"
+        "app.immich:///oauth-callback"
+      ];
+      landing = "/auth/login?autoLaunch=1";
+      manageSecret = false;
+      adminRole = {
+        claim = "immich_role";
+        # Immich compares against a plain string, not an array.
+        joinType = "ssv";
+      };
+    };
     localProxy.subDomains.immich = {
       extraConfig.proxyWebsockets = true;
     };

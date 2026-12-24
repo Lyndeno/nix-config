@@ -1,5 +1,9 @@
 # meta.description = "Calibre-Web ebook library server"
-{config, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: {
   services = {
     calibre-web = {
       enable = true;
@@ -8,6 +12,22 @@
         enableBookUploading = true;
         enableBookConversion = true;
         enableKepubify = true;
+        # Signs in the existing account whose name matches the Kanidm username.
+        reverseProxyAuth = {
+          enable = true;
+          header = config.services.sso.apps.books.gate.userHeader;
+        };
+      };
+    };
+
+    sso.apps.books = {
+      displayName = "Calibre-Web";
+      icon = "${config.services.calibre-web.package}/${pkgs.python3.sitePackages}/calibreweb/cps/static/icon.svg";
+      gate = {
+        enable = true;
+        userHeader = "X-Remote-User";
+        # E-readers cannot go through Kanidm, so these keep Calibre-Web's own sync token and password.
+        bypass = ["kobo" "opds"];
       };
     };
 
