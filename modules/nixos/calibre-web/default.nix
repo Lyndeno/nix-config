@@ -1,6 +1,7 @@
 # meta.description = "Calibre-Web ebook library server"
 {
   config,
+  lib,
   pkgs,
   ...
 }: {
@@ -44,4 +45,7 @@
       inherit (config.services.calibre-web.listen) port;
     };
   };
+
+  # Calibre lowers the priority of its workers, which the upstream filter kills them for.
+  systemd.services.calibre-web.serviceConfig.SystemCallFilter = lib.mkAfter ["setpriority"];
 }
