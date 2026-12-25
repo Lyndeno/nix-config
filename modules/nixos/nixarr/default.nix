@@ -66,16 +66,17 @@ in {
       peerPort = 27607;
       extraAllowedIps = ["100.*"];
       extraSettings = {
-        idle-seeding-limit = "600";
+        idle-seeding-limit = 600;
         idle-seeding-limit-enabled = true;
-        ratio-limit = "3.0";
+        ratio-limit = 3.0;
         ratio-limit-enabled = true;
-        download-queue-size = 50;
-        seed-queue-size = 50;
+        download-queue-size = 200;
+        seed-queue-enabled = true;
+        seed-queue-size = 200;
         preallocation = 0;
         rpc-host-whitelist-enabled = true;
         rpc-host-whitelist = "transmission.${domain}";
-        peer-limit-global = 1000;
+        peer-limit-global = 2000;
         peer-limit-per-torrent = 500;
       };
     };
@@ -104,34 +105,66 @@ in {
           inherit trash_id;
           reset_unmatched_scores.enabled = true;
         });
+
+        # Accepts anything down to SD, best first, for titles that never had a 1080p release.
+        bestAvailable = trash_id: hd: {
+          name = "Best available (Recyclarr)";
+          inherit trash_id;
+          reset_unmatched_scores.enabled = true;
+          upgrade = {
+            allowed = true;
+            until_quality = (lib.head hd).name;
+            until_score = 10000;
+          };
+          qualities =
+            hd
+            ++ [
+              {name = "HDTV-1080p";}
+              {name = "Bluray-720p";}
+              (web "720p")
+              {name = "HDTV-720p";}
+              {name = "Bluray-576p";}
+              {name = "Bluray-480p";}
+              {name = "DVD";}
+              (web "480p")
+              {name = "SDTV";}
+            ];
+        };
+        web = resolution: {
+          name = "WEB ${resolution}";
+          qualities = ["WEBDL-${resolution}" "WEBRip-${resolution}"];
+        };
+        bluray1080 = {name = "Bluray-1080p";};
       in {
         radarr.radarr = {
           base_url = "http://localhost:${toString config.nixarr.radarr.port}";
           api_key = "!env_var RADARR_API_KEY";
-          quality_profiles = profiles {
-            "HD Bluray + WEB" = "d1d67249d3890e49bc12e275d989a7e9";
-            "Remux + WEB 2160p" = "fd161a61e3ab826d3a22d53f935696dd";
-          };
+          quality_profiles =
+            profiles {
+              "HD Bluray + WEB" = "d1d67249d3890e49bc12e275d989a7e9";
+              "Remux + WEB 2160p" = "fd161a61e3ab826d3a22d53f935696dd";
+            }
+            ++ [(bestAvailable "d1d67249d3890e49bc12e275d989a7e9" [bluray1080 (web "1080p")])];
           # The guide blocks x265 below 4K. Outscore its best x264 groups (1800) to prefer it instead.
           custom_formats = [
             {
               trash_ids = ["dc98083864ea246d05a42df0d05f81cc"]; # x265 (HD)
-              assign_scores_to = [
-                {
-                  trash_id = "d1d67249d3890e49bc12e275d989a7e9"; # HD Bluray + WEB
-                  score = 2000;
-                }
-              ];
+              assign_scores_to = map (name: {
+                inherit name;
+                score = 2000;
+              }) ["HD Bluray + WEB (Recyclarr)" "Best available (Recyclarr)"];
             }
           ];
         };
         sonarr.sonarr = {
           base_url = "http://localhost:${toString config.nixarr.sonarr.port}";
           api_key = "!env_var SONARR_API_KEY";
-          quality_profiles = profiles {
-            "WEB-1080p" = "72dae194fc92bf828f32cde7744e51a1";
-            "WEB-2160p" = "d1498e7d189fbe6c7110ceaabb7473e6";
-          };
+          quality_profiles =
+            profiles {
+              "WEB-1080p" = "72dae194fc92bf828f32cde7744e51a1";
+              "WEB-2160p" = "d1498e7d189fbe6c7110ceaabb7473e6";
+            }
+            ++ [(bestAvailable "72dae194fc92bf828f32cde7744e51a1" [(web "1080p") bluray1080])];
         };
       };
     };
@@ -206,4 +239,7 @@ in {
       };
     };
   };
+
+  # Every peer and open file counts, and the default soft limit is 1024.
+  systemd.services.transmission.serviceConfig.LimitNOFILE = 65536;
 }
