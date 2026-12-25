@@ -70,12 +70,13 @@ in {
         idle-seeding-limit-enabled = true;
         ratio-limit = 3.0;
         ratio-limit-enabled = true;
-        download-queue-size = 50;
-        seed-queue-size = 50;
+        download-queue-size = 200;
+        seed-queue-enabled = true;
+        seed-queue-size = 200;
         preallocation = 0;
         rpc-host-whitelist-enabled = true;
         rpc-host-whitelist = "transmission.${domain}";
-        peer-limit-global = 1000;
+        peer-limit-global = 2000;
         peer-limit-per-torrent = 500;
       };
     };
@@ -238,4 +239,7 @@ in {
       };
     };
   };
+
+  # Every peer and open file counts, and the default soft limit is 1024.
+  systemd.services.transmission.serviceConfig.LimitNOFILE = 65536;
 }
