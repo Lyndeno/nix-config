@@ -143,6 +143,11 @@ in {
         radarr.radarr = {
           base_url = "http://localhost:${toString config.nixarr.radarr.port}";
           api_key = "!env_var RADARR_API_KEY";
+          # Plex often fails to match release names that start with a site address.
+          media_naming.movie = {
+            rename = true;
+            standard = "plex-tmdb";
+          };
           quality_profiles =
             profiles {
               "HD Bluray + WEB" = "d1d67249d3890e49bc12e275d989a7e9";
