@@ -14,6 +14,8 @@
     server.bindaddress = "localhost";
   };
 
+  incompleteDir = "/data/fastmirror/torrents-incomplete";
+
   gatedApp = displayName: icon: {
     inherit displayName icon;
     groups = ["media_admins"];
@@ -73,6 +75,8 @@ in {
         download-queue-size = 200;
         seed-queue-enabled = true;
         seed-queue-size = 200;
+        # On the SSDs; finished torrents still move to the media dataset, so imports stay hardlinks.
+        incomplete-dir = incompleteDir;
         preallocation = 0;
         rpc-host-whitelist-enabled = true;
         rpc-host-whitelist = "transmission.${domain}";
@@ -240,6 +244,15 @@ in {
     };
   };
 
-  # Every peer and open file counts, and the default soft limit is 1024.
-  systemd.services.transmission.serviceConfig.LimitNOFILE = 65536;
+  systemd = {
+    tmpfiles.rules = ["d '${incompleteDir}' 0755 transmission media - -"];
+
+    services.transmission = {
+      unitConfig.RequiresMountsFor = [incompleteDir];
+      serviceConfig = {
+        # Every peer and open file counts, and the default soft limit is 1024.
+        LimitNOFILE = 65536;
+      };
+    };
+  };
 }
