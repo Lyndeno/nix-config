@@ -73,7 +73,7 @@ jobs:
             printf '%s%s' "$changed_rows" "$same_rows"
           } > comment.md
 
-      - uses: marocchino/sticky-pull-request-comment@v2
+      - uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: eval-diff
           path: comment.md
