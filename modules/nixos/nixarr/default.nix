@@ -257,6 +257,8 @@ in {
       serviceConfig = {
         # Every peer and open file counts, and the default soft limit is 1024.
         LimitNOFILE = 65536;
+        # Killing it mid-write damages torrents, and flushing to the hard drives can take minutes.
+        TimeoutStopSec = "10min";
       };
     };
   };
