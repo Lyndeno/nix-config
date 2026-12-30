@@ -957,7 +957,9 @@
           "nixpkgs"
         ],
         "treefmt-nix": "treefmt-nix",
-        "vpnconfinement": "vpnconfinement",
+        "vpnconfinement": [
+          "vpnconfinement"
+        ],
         "website-builder": []
       },
       "locked": {
@@ -1142,6 +1144,7 @@
         "stylix": "stylix",
         "treefmt-nix": "treefmt-nix_2",
         "vim-niri-nav": "vim-niri-nav",
+        "vpnconfinement": "vpnconfinement",
         "wallpapers": "wallpapers"
       }
     },
@@ -1591,11 +1594,11 @@
     },
     "vpnconfinement": {
       "locked": {
-        "lastModified": 1791310298,
-        "narHash": "sha256-SpqEEuyrkzTqjIHwHrZE+Rs6ez2tzIeYkSY67zp6fcQ=",
+        "lastModified": 1798381449,
+        "narHash": "sha256-LEaVLhtL3xaT/nM9/Lh0KbT+lPt9A+O5kTTr7htNh9Q=",
         "owner": "Maroka-chan",
         "repo": "VPN-Confinement",
-        "rev": "cc37bcf5000e237709e725a9cda010a5cbce3111",
+        "rev": "f5f5e5419077ae6328fe269b3c69a5bee2da314f",
         "type": "github"
       },
       "original": {

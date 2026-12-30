@@ -116,11 +116,15 @@
       flake = false;
     };
 
+    # nixarr pins a version whose confined services lose the VPN's DNS when resolved updates.
+    vpnconfinement.url = "github:Maroka-chan/VPN-Confinement";
+
     nixarr = {
       url = "github:rasmus-kirk/nixarr";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         website-builder.follows = "";
+        vpnconfinement.follows = "vpnconfinement";
       };
     };
 
