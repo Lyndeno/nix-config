@@ -6,6 +6,7 @@
 }: {
   imports = [
     inputs.dux-shell.homeModules.dank-material-shell
+    inputs.dux-calendar.homeModules.dank-calendar
   ];
 
   programs = {
@@ -13,7 +14,8 @@
       enable = true;
       systemd.enable = true;
 
-      # Stylix does the theming, and iwd/networkd the networking.
+      # Stylix does the theming, iwd/networkd the networking and Dux Calendar
+      # the events.
       enableDynamicTheming = false;
       enableVPN = false;
       enableCalendarEvents = false;
@@ -21,6 +23,8 @@
       settings = let
         suspendThenHibernate = 2;
       in {
+        calendarBackend = "dankcal";
+
         blurEnabled = true;
 
         # Same timings as swayidle in the wlroots module.
@@ -34,6 +38,11 @@
         batterySuspendTimeout = 900;
         batterySuspendBehavior = suspendThenHibernate;
       };
+    };
+
+    dank-calendar = {
+      enable = true;
+      systemd.enable = true;
     };
 
     niri.includeFiles = lib.mkAfter [./niri.kdl];

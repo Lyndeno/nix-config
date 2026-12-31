@@ -173,6 +173,11 @@
       inputs.pre-commit-hooks-nix.follows = "";
     };
 
+    dux-calendar = {
+      url = "github:duxlabs-dev/dux-calendar/stable-2.2";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     dux-shell = {
       url = "github:duxlabs-dev/dux-shell/stable";
       inputs = {
