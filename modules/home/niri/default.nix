@@ -20,57 +20,39 @@
     ./includes/keybinds.nix
   ];
 
-  config = {
-    wayland.windowManager.niri = {
-      enable = true;
-      inherit (osConfig.programs.niri) package;
-      # The NixOS module already provides these.
-      systemd.enable = false;
-      portalPackage = null;
-      xwaylandSatellitePackage = null;
+  wayland.windowManager.niri = {
+    enable = true;
+    inherit (osConfig.programs.niri) package;
+    # The NixOS module already provides these.
+    systemd.enable = false;
+    portalPackage = null;
+    xwaylandSatellitePackage = null;
+  };
+
+  services = {
+    hyprpaper.enable = true;
+    awww.enable = true;
+    nfsm.enable = true;
+  };
+
+  systemd.user.services.awww-client = {
+    Install.WantedBy = [config.wayland.systemd.target];
+
+    Unit = {
+      ConditionEnvironment = "WAYLAND_DISPLAY";
+      Description = "awww-client";
+      After = [config.wayland.systemd.target "awww.service"];
+      PartOf = [config.wayland.systemd.target];
     };
 
-    services.hyprpaper.enable = true;
-
-    services = {
-      awww = {
-        enable = true;
-      };
-      nfsm = {
-        enable = true;
-      };
-    };
-
-    systemd.user.services.awww-client = let
-      awwwCfg = config.services.awww;
-    in {
-      Install = {
-        WantedBy = [config.wayland.systemd.target];
-      };
-
-      Unit = {
-        ConditionEnvironment = "WAYLAND_DISPLAY";
-        Description = "awww-client";
-        After = [config.wayland.systemd.target "awww.service"];
-        PartOf = [config.wayland.systemd.target];
-      };
-
-      Service = {
-        ExecStart = lib.escapeShellArgs (
-          [
-            (lib.getExe' awwwCfg.package "${awwwCfg.package.meta.mainProgram}")
-          ]
-          ++ [
-            "img"
-            pkgs.wallpaper.blurred.darken
-          ]
-        );
-        Environment = [
-          "PATH=$PATH:${lib.makeBinPath [awwwCfg.package]}"
-        ];
-        Restart = "on-failure";
-        RestartSec = 10;
-      };
+    Service = {
+      ExecStart = lib.escapeShellArgs [
+        (lib.getExe config.services.awww.package)
+        "img"
+        pkgs.wallpaper.blurred.darken
+      ];
+      Restart = "on-failure";
+      RestartSec = 10;
     };
   };
 }
