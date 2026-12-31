@@ -7,6 +7,7 @@
   imports = [
     inputs.dux-shell.homeModules.dank-material-shell
     inputs.dux-calendar.homeModules.dank-calendar
+    inputs.dux-plugin-registry.homeModules.default
   ];
 
   programs = {
@@ -20,12 +21,54 @@
       enableVPN = false;
       enableCalendarEvents = false;
 
+      plugins.dankKDEConnect.enable = true;
+      managePluginSettings = true;
+
       settings = let
         suspendThenHibernate = 2;
       in {
         calendarBackend = "dankcal";
 
         blurEnabled = true;
+
+        # The default bar plus Phone Connect.
+        barConfigs = [
+          {
+            id = "default";
+            name = "Main Bar";
+            enabled = true;
+            position = 0;
+            screenPreferences = ["all"];
+            showOnLastDisplay = true;
+            followInterfaceStyle = true;
+            widgetFollowInterfaceStyle = true;
+            leftWidgets = ["launcherButton" "workspaceSwitcher" "focusedWindow"];
+            centerWidgets = ["music" "clock" "weather"];
+            rightWidgets = [
+              "systemTray"
+              "clipboard"
+              {
+                id = "sysmon";
+                enabled = true;
+                metrics = [
+                  {
+                    device = "cpu";
+                    vals = ["usage"];
+                  }
+                  {
+                    device = "memory";
+                    vals = ["used"];
+                  }
+                ];
+                separator = "separate";
+              }
+              "dankKDEConnect"
+              "notificationButton"
+              "battery"
+              "controlCenterButton"
+            ];
+          }
+        ];
 
         # Same timings as swayidle in the wlroots module.
         lockBeforeSuspend = true;
@@ -60,6 +103,7 @@
     batsignal.enable = lib.mkForce false;
     cliphist.enable = lib.mkForce false;
     hyprpaper.enable = lib.mkForce false;
+    kdeconnect.enable = true;
     mako.enable = lib.mkForce false;
     swayidle.enable = lib.mkForce false;
     wlsunset.enable = lib.mkForce false;

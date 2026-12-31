@@ -623,6 +623,26 @@
         "type": "github"
       }
     },
+    "dux-plugin-registry": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798638461,
+        "narHash": "sha256-9j4Iom66aqET/Bj2dGcU4wM9tukqC01qXJxsUf4x+xs=",
+        "owner": "duxlabs-dev",
+        "repo": "dux-plugin-registry",
+        "rev": "8817834d79cc9e1373569960c4c2ba7790182f0c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "duxlabs-dev",
+        "repo": "dux-plugin-registry",
+        "type": "github"
+      }
+    },
     "dux-qt-runtime": {
       "inputs": {
         "nixpkgs": [
@@ -1248,6 +1268,7 @@
         "cmp-notmuch": "cmp-notmuch",
         "disko": "disko",
         "dux-calendar": "dux-calendar",
+        "dux-plugin-registry": "dux-plugin-registry",
         "dux-shell": "dux-shell",
         "git-hooks": "git-hooks",
         "home-manager": "home-manager",
