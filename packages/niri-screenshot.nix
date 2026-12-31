@@ -1,6 +1,6 @@
 # Boots the niri desktop in a VM and takes the README screenshot. There is no
 # drift check, since the clock and system stats differ on every run. Refresh with:
-#   install -m 644 "$(nix build --no-link --print-out-paths .#checks.x86_64-linux.niri-screenshot)/screenshot.png" screenshot.png
+#   install -m 644 "$(nix build --no-link --print-out-paths .#niri-screenshot)" screenshot.png
 {
   flake,
   inputs,
@@ -14,10 +14,9 @@
     ffmpeg -f lavfi -i anoisesrc=color=pink:amplitude=0.25:duration=60:seed=1 \
       -metadata artist=FFmpeg -metadata title="Pink Noise" $out
   '';
-in
-  pkgs.testers.nixosTest {
+
+  test = pkgs.testers.nixosTest {
     name = "niri-screenshot";
-    meta.platforms = ["x86_64-linux"];
 
     nodes.machine = {
       config,
@@ -169,4 +168,10 @@ in
       machine.sleep(15)
       machine.screenshot("screenshot")
     '';
-  }
+  };
+in
+  pkgs.runCommand "niri-screenshot.png" {
+    passthru = {inherit test;};
+    meta.description = "Screenshot of the niri desktop for the README, taken in a VM";
+    meta.platforms = ["x86_64-linux"];
+  } "cp ${test}/screenshot.png $out"
