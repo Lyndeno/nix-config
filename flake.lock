@@ -1582,11 +1582,11 @@
         "pre-commit-hooks-nix": []
       },
       "locked": {
-        "lastModified": 1798184663,
-        "narHash": "sha256-IIN875KZKtNkuqrK/Z2vlSBm2mTVPz6e4Vqq0e+kfyY=",
+        "lastModified": 1798686659,
+        "narHash": "sha256-FXhdFZZQOvGl0b6KzKx8J6jCer8qxBNKBqxXyZYcduo=",
         "owner": "Lyndeno",
         "repo": "vim-niri-nav-rs",
-        "rev": "2eeef63591e9185d4245ec60fba7b735abd9ccd3",
+        "rev": "88a3016a18ce93cda9af60ec3750dc78f9d1539a",
         "type": "github"
       },
       "original": {

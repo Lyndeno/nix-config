@@ -46,7 +46,7 @@ in {
         environment.etc."systemd/system-sleep/nvidia".source = "${config.hardware.nvidia.package}/lib/systemd/system-sleep/nvidia";
         # Make niri composite on the dGPU; the iGPU only scans out the panel.
         # Bus ID matches hardware.nvidia.prime.nvidiaBusId (PCI:1:0:0).
-        home-manager.users.lsanche.programs.niri.includeFiles = [./niri-nvidia.kdl];
+        home-manager.users.lsanche.imports = [./niri-nvidia.nix];
         # For nh
         environment.etc."specialisation".text = "nvidia";
       };

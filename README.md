@@ -153,6 +153,7 @@ pubKeys.nix                       # SSH/Age public keys for hosts and users
 | `lock-screen` | Locks the screen (swaylock) with a blurred wallpaper, falling back to a plain lock |
 | `lock-screen-timeout` | Powers off monitors on idle, but only while the screen is locked |
 | `matugen-base16` | Base16 colour scheme (dark) generated from the wallpaper via matugen |
+| `niri-screenshot` | Screenshot of the niri desktop for the README, taken in a VM |
 | `screen-timeout` | Powers off all monitors via niri |
 | `screenshot-annotate` | Region screenshot with annotation (grim/slurp + satty) |
 | `screenshot-ocr` | OCRs a screenshot region to the clipboard (tesseract) |

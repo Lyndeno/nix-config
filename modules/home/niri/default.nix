@@ -7,64 +7,54 @@
   config,
   pkgs,
   lib,
+  osConfig,
   ...
 }: {
   imports = [
     flake.homeModules.wlroots
     inputs.nfsm-flake.homeModules.default
-    ./includes.nix
+    ./includes/base.nix
+    ./includes/input.nix
+    ./includes/layout.nix
+    ./includes/window-rules.nix
+    ./includes/keybinds.nix
   ];
 
-  config = {
-    programs.niri.includeFiles = [
-      ./includes/base.kdl
-      ./includes/input.kdl
-      ./includes/layout.nix
-      ./includes/window-rules.kdl
-      ./includes/keybinds.nix
-    ];
+  wayland.windowManager.niri = {
+    enable = true;
+    inherit (osConfig.programs.niri) package;
+    # The NixOS module already provides these.
+    systemd.enable = false;
+    portalPackage = null;
+    xwaylandSatellitePackage = null;
+  };
 
-    services.hyprpaper.enable = true;
+  services = {
+    hyprpaper.enable = true;
+    nfsm.enable = true;
+  };
 
-    services = {
-      awww = {
-        enable = true;
-      };
-      nfsm = {
-        enable = true;
-      };
+  # Blurred wallpaper behind niri's overview; hyprpaper draws the normal one.
+  systemd.user.services.swaybg = {
+    Install.WantedBy = [config.wayland.systemd.target];
+
+    Unit = {
+      ConditionEnvironment = "WAYLAND_DISPLAY";
+      Description = "swaybg";
+      After = [config.wayland.systemd.target];
+      PartOf = [config.wayland.systemd.target];
     };
 
-    systemd.user.services.awww-client = let
-      awwwCfg = config.services.awww;
-    in {
-      Install = {
-        WantedBy = [config.wayland.systemd.target];
-      };
-
-      Unit = {
-        ConditionEnvironment = "WAYLAND_DISPLAY";
-        Description = "awww-client";
-        After = [config.wayland.systemd.target "awww.service"];
-        PartOf = [config.wayland.systemd.target];
-      };
-
-      Service = {
-        ExecStart = lib.escapeShellArgs (
-          [
-            (lib.getExe' awwwCfg.package "${awwwCfg.package.meta.mainProgram}")
-          ]
-          ++ [
-            "img"
-            pkgs.wallpaper.blurred.darken
-          ]
-        );
-        Environment = [
-          "PATH=$PATH:${lib.makeBinPath [awwwCfg.package]}"
-        ];
-        Restart = "on-failure";
-        RestartSec = 10;
-      };
+    Service = {
+      ExecStart = lib.escapeShellArgs [
+        (lib.getExe pkgs.swaybg)
+        "--mode"
+        "fill"
+        "--image"
+        pkgs.wallpaper.blurred.darken
+      ];
+      Restart = "on-failure";
+      RestartSec = 10;
     };
   };
 }

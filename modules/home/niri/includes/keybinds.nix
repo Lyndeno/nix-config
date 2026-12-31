@@ -3,285 +3,179 @@
   lib,
   ...
 }: let
-  workspaceIndices = lib.range 1 9;
-  focusWorkspaceBinds =
-    lib.concatMapStringsSep "\n      "
-    (i: "Mod+${toString i} { focus-workspace ${toString i}; }")
-    workspaceIndices;
-  moveToWorkspaceBinds =
-    lib.concatMapStringsSep "\n      "
-    (i: "Mod+Ctrl+${toString i} { move-column-to-workspace ${toString i}; }")
-    workspaceIndices;
+  # Indices past the last workspace refer to the bottommost (empty) one.
+  workspaceBinds = lib.mergeAttrsList (map (i: {
+    "Mod+${toString i}".focus-workspace = i;
+    "Mod+Ctrl+${toString i}".move-column-to-workspace = i;
+  }) (lib.range 1 9));
 
-  vnn = lib.getExe pkgs.vim-niri-nav;
-in
-  # kdl
-  ''
-    binds {
-        // Keys consist of modifiers separated by + signs, followed by an XKB key name
-        // in the end. To find an XKB name for a particular key, you may use a program
-        // like wev.
-        //
-        // "Mod" is a special modifier equal to Super when running on a TTY, and to Alt
-        // when running as a winit window.
-        //
-        // Most actions that you can bind here can also be invoked programmatically with
-        // `niri msg action do-something`.
+  titled = title: action: {_props.hotkey-overlay-title = title;} // action;
+  # Works even when the session is locked.
+  locked = action: {_props.allow-when-locked = true;} // action;
+  # Limits how fast the wheel scrolls through workspaces.
+  cooldown = action: {_props.cooldown-ms = 150;} // action;
 
-        // Mod-Shift-/, which is usually the same as Mod-?,
-        // shows a list of important hotkeys.
-        Mod+Shift+Slash { show-hotkey-overlay; }
+  volume = arg: locked {spawn = [(lib.getExe pkgs.wob-volume) arg];};
+  brightness = arg: locked {spawn = [(lib.getExe pkgs.wob-brightness) arg];};
+  player = arg: locked {spawn = [(lib.getExe pkgs.playerctl) arg];};
+  menu = name: cmd: titled "${name} Menu" {spawn = [cmd "--launcher" "fuzzel"];};
+  nav = dir: titled "Focus window ${dir}" {spawn = [(lib.getExe pkgs.vim-niri-nav) dir];};
+  # Columns move sideways, and windows move up and down within them.
+  move = dir: {
+    "move-${
+      if lib.elem dir ["left" "right"]
+      then "column"
+      else "window"
+    }-${dir}" = {};
+  };
+  # A niri action that ends in a direction.
+  towards = name: dir: {"${name}-${dir}" = {};};
+  focusMonitor = towards "focus-monitor";
+  moveToMonitor = towards "move-column-to-monitor";
+  focusWorkspace = towards "focus-workspace";
+  moveToWorkspace = towards "move-column-to-workspace";
+  moveWorkspace = towards "move-workspace";
 
-        // Suggested binds for running programs: terminal, app launcher, screen locker.
-        Mod+T { spawn "alacritty"; }
-        Mod+D { spawn "fuzzel"; }
-        Super+Alt+L { spawn "lock-screen"; }
-        Mod+Slash { spawn "1password" "--quick-access"; }
+  directions = {
+    left = ["Left" "H"];
+    down = ["Down" "J"];
+    up = ["Up" "K"];
+    right = ["Right" "L"];
+  };
+  workspaceDirections = {
+    down = ["Page_Down" "U"];
+    up = ["Page_Up" "I"];
+  };
+  # Wheel direction follows the natural-scroll setting.
+  wheelWorkspaces = {
+    down = ["WheelScrollDown"];
+    up = ["WheelScrollUp"];
+  };
+  # Shift scrolls horizontally, as it does in most applications.
+  wheelColumns = {
+    left = ["WheelScrollLeft" "Shift+WheelScrollUp"];
+    right = ["WheelScrollRight" "Shift+WheelScrollDown"];
+  };
+  # Binds the keys of every direction, held with the given modifiers.
+  directional = directions: mods: action:
+    lib.concatMapAttrs
+    (dir: keys: lib.genAttrs' keys (key: lib.nameValuePair "${mods}+${key}" (action dir)))
+    directions;
+  # Lets binds name an action that takes no arguments as a plain string.
+  expandActions = lib.mapAttrs (_: bind:
+    if lib.isString bind
+    then {${bind} = {};}
+    else bind);
+in {
+  wayland.windowManager.niri.settings.binds =
+    expandActions
+    {
+      # Mod is Super on a TTY, and Alt when niri runs in a window.
+      "Mod+Shift+Slash" = "show-hotkey-overlay";
 
-        // You can also use a shell. Do this if you need pipes, multiple commands, etc.
-        // Note: the entire command goes as a single argument in the end.
-        // Mod+T { spawn "bash" "-c" "notify-send hello && exec alacritty"; }
+      # Programs
+      "Mod+T".spawn = "alacritty";
+      "Mod+D".spawn = "fuzzel";
+      "Super+Alt+L".spawn = "lock-screen";
+      "Mod+Slash".spawn = ["1password" "--quick-access"];
+      "Mod+E" = titled "Open Email" {spawn = ["alacritty" "--class" "hover" "-e" "aerc"];};
+      "Mod+Y" = titled "Clipboard History" {spawn = lib.getExe' pkgs.cliphist "cliphist-fuzzel-img";};
+      "Mod+N" = menu "WiFi" "iwmenu";
+      "Mod+B" = menu "Bluetooth" "bzmenu";
+      "Mod+P" = menu "Sound" "pwmenu";
+      "Mod+A" = titled "Webcam Picker" {spawn = "webcam-picker";};
 
-        // Example volume keys mappings for PipeWire & WirePlumber.
-        // The allow-when-locked=true property makes them work even when the session is locked.
-        XF86AudioRaiseVolume allow-when-locked=true { spawn "${lib.getExe pkgs.wob-volume}" "up"; }
-        XF86AudioLowerVolume allow-when-locked=true { spawn "${lib.getExe pkgs.wob-volume}" "down"; }
-        XF86AudioMute        allow-when-locked=true { spawn "${lib.getExe pkgs.wob-volume}" "mute"; }
-        XF86AudioMicMute     allow-when-locked=true { spawn "${lib.getExe pkgs.wob-volume}" "mic-mute"; }
+      # Volume, brightness and media
+      "XF86AudioRaiseVolume" = volume "up";
+      "XF86AudioLowerVolume" = volume "down";
+      "XF86AudioMute" = volume "mute";
+      "XF86AudioMicMute" = volume "mic-mute";
+      "XF86MonBrightnessUp" = brightness "up";
+      "XF86MonBrightnessDown" = brightness "down";
+      "XF86AudioPrev" = player "previous";
+      "XF86AudioNext" = player "next";
+      "XF86AudioPlay" = player "play-pause";
 
-        // Brightness
-        XF86MonBrightnessUp allow-when-locked=true { spawn "${lib.getExe pkgs.wob-brightness}" "up"; }
-        XF86MonBrightnessDown allow-when-locked=true { spawn "${lib.getExe pkgs.wob-brightness}" "down"; }
+      "Mod+S" = {
+        _props = {
+          hotkey-overlay-title = "Cycle Night Shift Modes";
+          allow-when-locked = true;
+        };
+        spawn = ["bash" "-c" "systemctl --user kill --signal SIGUSR1 wlsunset.service"];
+      };
 
-        // Gamma
-        Mod+S hotkey-overlay-title="Cycle Night Shift Modes" allow-when-locked=true { spawn "bash" "-c" "systemctl --user kill --signal SIGUSR1 wlsunset.service"; }
+      # Casting
+      "Mod+M" = titled "Cast Focused Window" {set-dynamic-cast-window = {};};
+      "Mod+Comma" = titled "Cast Focused Monitor" {set-dynamic-cast-monitor = {};};
+      "Mod+Period" = titled "Clear Dynamic Cast" {clear-dynamic-cast-target = {};};
+      "Mod+O" = {
+        _props = {
+          repeat = false;
+          hotkey-overlay-title = "Cast Current Output to Window";
+        };
+        spawn-sh = "${lib.getExe pkgs.wl-mirror} $(niri msg --json focused-output | ${lib.getExe pkgs.jq} -r .name)";
+      };
 
-        // Email
-        Mod+E hotkey-overlay-title="Open Email" { spawn "alacritty" "--class" "hover" "-e" "aerc"; }
+      "Mod+Q" = "close-window";
 
-        // Clipboard
-        Mod+Y hotkey-overlay-title="Clipboard History" { spawn "${lib.getExe' pkgs.cliphist "cliphist-fuzzel-img"}"; }
+      # First and last column
+      "Mod+Home" = "focus-column-first";
+      "Mod+End" = "focus-column-last";
+      "Mod+Ctrl+Home" = "move-column-to-first";
+      "Mod+Ctrl+End" = "move-column-to-last";
 
-        // Media
-        XF86AudioPrev allow-when-locked=true { spawn "${lib.getExe pkgs.playerctl}" "previous"; }
-        XF86AudioNext allow-when-locked=true { spawn "${lib.getExe pkgs.playerctl}" "next"; }
-        XF86AudioPlay allow-when-locked=true { spawn "${lib.getExe pkgs.playerctl}" "play-pause"; }
+      # Move the focused window in and out of a column.
+      "Mod+BracketLeft" = "consume-or-expel-window-left";
+      "Mod+BracketRight" = "consume-or-expel-window-right";
 
-        // Dynamic Casting
-        Mod+M hotkey-overlay-title="Cast Focused Window" { set-dynamic-cast-window; }
-        Mod+Comma hotkey-overlay-title="Cast Focused Monitor" { set-dynamic-cast-monitor; }
-        Mod+Period hotkey-overlay-title="Clear Dynamic Cast" { clear-dynamic-cast-target; }
+      # Sizing
+      "Mod+R" = "switch-preset-column-width";
+      "Mod+Shift+R" = "switch-preset-window-height";
+      "Mod+Ctrl+R" = "reset-window-height";
+      "Mod+F".spawn = ["nfsm-cli" "maximize"];
+      "Mod+Alt+F" = "maximize-column";
+      "Mod+Shift+F".spawn = "nfsm-cli";
+      # Fill the space not taken up by other fully visible columns.
+      "Mod+Ctrl+F" = "expand-column-to-available-width";
+      "Mod+C" = "center-column";
+      "Mod+Minus".set-column-width = "-10%";
+      "Mod+Equal".set-column-width = "+10%";
+      "Mod+Shift+Minus".set-window-height = "-10%";
+      "Mod+Shift+Equal".set-window-height = "+10%";
 
-        Mod+N hotkey-overlay-title="WiFi Menu" { spawn "iwmenu" "--launcher" "fuzzel"; }
-        Mod+B hotkey-overlay-title="Bluetooth Menu" { spawn "bzmenu" "--launcher" "fuzzel"; }
-        Mod+P hotkey-overlay-title="Sound Menu" { spawn "pwmenu" "--launcher" "fuzzel"; }
-        Mod+A hotkey-overlay-title="Webcam Picker" { spawn "webcam-picker"; }
+      # Floating and tabs
+      "Mod+V" = "toggle-window-floating";
+      "Mod+Shift+V" = "switch-focus-between-floating-and-tiling";
+      "Mod+W" = "toggle-column-tabbed-display";
 
-        Mod+O repeat=false hotkey-overlay-title="Cast Current Output to Window" { spawn-sh "${lib.getExe pkgs.wl-mirror} $(niri msg --json focused-output | ${lib.getExe pkgs.jq} -r .name)"; }
+      # Screenshots
+      "Print" = "screenshot";
+      "Ctrl+Print" = "screenshot-screen";
+      "Alt+Print" = "screenshot-window";
+      "Mod+Print" = titled "Screenshot + Annotate" {spawn = lib.getExe pkgs.screenshot-annotate;};
+      "Mod+Shift+Print" = titled "Screenshot OCR to Clipboard" {spawn = lib.getExe pkgs.screenshot-ocr;};
 
-        Mod+Q { close-window; }
+      # Escape hatch for apps that inhibit shortcuts, such as remote desktops.
+      "Mod+Escape" = {
+        _props.allow-inhibiting = false;
+        toggle-keyboard-shortcuts-inhibit = {};
+      };
 
-        Mod+Left  hotkey-overlay-title="Focus window left"  { spawn "${vnn}" "left"; }
-        Mod+Down  hotkey-overlay-title="Focus window below" { spawn "${vnn}" "down"; }
-        Mod+Up    hotkey-overlay-title="Focus window up"    { spawn "${vnn}" "up"; }
-        Mod+Right hotkey-overlay-title="Focus window right" { spawn "${vnn}" "right"; }
-        Mod+H     hotkey-overlay-title="Focus window left"  { spawn "${vnn}" "left"; }
-        Mod+J     hotkey-overlay-title="Focus window below" { spawn "${vnn}" "down"; }
-        Mod+K     hotkey-overlay-title="Focus window up"    { spawn "${vnn}" "up"; }
-        Mod+L     hotkey-overlay-title="Focus window right" { spawn "${vnn}" "right"; }
-
-        Mod+Ctrl+Left  { move-column-left; }
-        Mod+Ctrl+Down  { move-window-down; }
-        Mod+Ctrl+Up    { move-window-up; }
-        Mod+Ctrl+Right { move-column-right; }
-        Mod+Ctrl+H     { move-column-left; }
-        Mod+Ctrl+J     { move-window-down; }
-        Mod+Ctrl+K     { move-window-up; }
-        Mod+Ctrl+L     { move-column-right; }
-
-        // Alternative commands that move across workspaces when reaching
-        // the first or last window in a column.
-        // Mod+J     { focus-window-or-workspace-down; }
-        // Mod+K     { focus-window-or-workspace-up; }
-        // Mod+Ctrl+J     { move-window-down-or-to-workspace-down; }
-        // Mod+Ctrl+K     { move-window-up-or-to-workspace-up; }
-
-        Mod+Home { focus-column-first; }
-        Mod+End  { focus-column-last; }
-        Mod+Ctrl+Home { move-column-to-first; }
-        Mod+Ctrl+End  { move-column-to-last; }
-
-        Mod+Shift+Left  { focus-monitor-left; }
-        Mod+Shift+Down  { focus-monitor-down; }
-        Mod+Shift+Up    { focus-monitor-up; }
-        Mod+Shift+Right { focus-monitor-right; }
-        Mod+Shift+H     { focus-monitor-left; }
-        Mod+Shift+J     { focus-monitor-down; }
-        Mod+Shift+K     { focus-monitor-up; }
-        Mod+Shift+L     { focus-monitor-right; }
-
-        Mod+Shift+Ctrl+Left  { move-column-to-monitor-left; }
-        Mod+Shift+Ctrl+Down  { move-column-to-monitor-down; }
-        Mod+Shift+Ctrl+Up    { move-column-to-monitor-up; }
-        Mod+Shift+Ctrl+Right { move-column-to-monitor-right; }
-        Mod+Shift+Ctrl+H     { move-column-to-monitor-left; }
-        Mod+Shift+Ctrl+J     { move-column-to-monitor-down; }
-        Mod+Shift+Ctrl+K     { move-column-to-monitor-up; }
-        Mod+Shift+Ctrl+L     { move-column-to-monitor-right; }
-
-        // Alternatively, there are commands to move just a single window:
-        // Mod+Shift+Ctrl+Left  { move-window-to-monitor-left; }
-        // ...
-
-        // And you can also move a whole workspace to another monitor:
-        // Mod+Shift+Ctrl+Left  { move-workspace-to-monitor-left; }
-        // ...
-
-        Mod+Page_Down      { focus-workspace-down; }
-        Mod+Page_Up        { focus-workspace-up; }
-        Mod+U              { focus-workspace-down; }
-        Mod+I              { focus-workspace-up; }
-        Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
-        Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
-        Mod+Ctrl+U         { move-column-to-workspace-down; }
-        Mod+Ctrl+I         { move-column-to-workspace-up; }
-
-        // Alternatively, there are commands to move just a single window:
-        // Mod+Ctrl+Page_Down { move-window-to-workspace-down; }
-        // ...
-
-        Mod+Shift+Page_Down { move-workspace-down; }
-        Mod+Shift+Page_Up   { move-workspace-up; }
-        Mod+Shift+U         { move-workspace-down; }
-        Mod+Shift+I         { move-workspace-up; }
-
-        // You can bind mouse wheel scroll ticks using the following syntax.
-        // These binds will change direction based on the natural-scroll setting.
-        //
-        // To avoid scrolling through workspaces really fast, you can use
-        // the cooldown-ms property. The bind will be rate-limited to this value.
-        // You can set a cooldown on any bind, but it's most useful for the wheel.
-        Mod+WheelScrollDown      cooldown-ms=150 { focus-workspace-down; }
-        Mod+WheelScrollUp        cooldown-ms=150 { focus-workspace-up; }
-        Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
-        Mod+Ctrl+WheelScrollUp   cooldown-ms=150 { move-column-to-workspace-up; }
-
-        Mod+WheelScrollRight      { focus-column-right; }
-        Mod+WheelScrollLeft       { focus-column-left; }
-        Mod+Ctrl+WheelScrollRight { move-column-right; }
-        Mod+Ctrl+WheelScrollLeft  { move-column-left; }
-
-        // Usually scrolling up and down with Shift in applications results in
-        // horizontal scrolling; these binds replicate that.
-        Mod+Shift+WheelScrollDown      { focus-column-right; }
-        Mod+Shift+WheelScrollUp        { focus-column-left; }
-        Mod+Ctrl+Shift+WheelScrollDown { move-column-right; }
-        Mod+Ctrl+Shift+WheelScrollUp   { move-column-left; }
-
-        // Similarly, you can bind touchpad scroll "ticks".
-        // Touchpad scrolling is continuous, so for these binds it is split into
-        // discrete intervals.
-        // These binds are also affected by touchpad's natural-scroll, so these
-        // example binds are "inverted", since we have natural-scroll enabled for
-        // touchpads by default.
-        // Mod+TouchpadScrollDown { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.02+"; }
-        // Mod+TouchpadScrollUp   { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.02-"; }
-
-        // You can refer to workspaces by index. However, keep in mind that
-        // niri is a dynamic workspace system, so these commands are kind of
-        // "best effort". Trying to refer to a workspace index bigger than
-        // the current workspace count will instead refer to the bottommost
-        // (empty) workspace.
-        //
-        // For example, with 2 workspaces + 1 empty, indices 3, 4, 5 and so on
-        // will all refer to the 3rd workspace.
-        ${focusWorkspaceBinds}
-        ${moveToWorkspaceBinds}
-
-        // Alternatively, there are commands to move just a single window:
-        // Mod+Ctrl+1 { move-window-to-workspace 1; }
-
-        // Switches focus between the current and the previous workspace.
-        // Mod+Tab { focus-workspace-previous; }
-
-        // The following binds move the focused window in and out of a column.
-        // If the window is alone, they will consume it into the nearby column to the side.
-        // If the window is already in a column, they will expel it out.
-        Mod+BracketLeft  { consume-or-expel-window-left; }
-        Mod+BracketRight { consume-or-expel-window-right; }
-
-        // Consume one window from the right to the bottom of the focused column.
-        //Mod+Comma  { consume-window-into-column; }
-        // Expel the bottom window from the focused column to the right.
-        //Mod+Period { expel-window-from-column; }
-
-        Mod+R { switch-preset-column-width; }
-        Mod+Shift+R { switch-preset-window-height; }
-        Mod+Ctrl+R { reset-window-height; }
-        Mod+F { spawn "nfsm-cli" "maximize"; }
-        Mod+Alt+F { maximize-column; }
-        Mod+Shift+F { spawn "nfsm-cli"; }
-
-        // Expand the focused column to space not taken up by other fully visible columns.
-        // Makes the column "fill the rest of the space".
-        Mod+Ctrl+F { expand-column-to-available-width; }
-
-        Mod+C { center-column; }
-
-        // Finer width adjustments.
-        // This command can also:
-        // * set width in pixels: "1000"
-        // * adjust width in pixels: "-5" or "+5"
-        // * set width as a percentage of screen width: "25%"
-        // * adjust width as a percentage of screen width: "-10%" or "+10%"
-        // Pixel sizes use logical, or scaled, pixels. I.e. on an output with scale 2.0,
-        // set-column-width "100" will make the column occupy 200 physical screen pixels.
-        Mod+Minus { set-column-width "-10%"; }
-        Mod+Equal { set-column-width "+10%"; }
-
-        // Finer height adjustments when in column with other windows.
-        Mod+Shift+Minus { set-window-height "-10%"; }
-        Mod+Shift+Equal { set-window-height "+10%"; }
-
-        // Move the focused window between the floating and the tiling layout.
-        Mod+V       { toggle-window-floating; }
-        Mod+Shift+V { switch-focus-between-floating-and-tiling; }
-
-        // Toggle tabbed column display mode.
-        // Windows in this column will appear as vertical tabs,
-        // rather than stacked on top of each other.
-        Mod+W { toggle-column-tabbed-display; }
-
-        // Actions to switch layouts.
-        // Note: if you uncomment these, make sure you do NOT have
-        // a matching layout switch hotkey configured in xkb options above.
-        // Having both at once on the same hotkey will break the switching,
-        // since it will switch twice upon pressing the hotkey (once by xkb, once by niri).
-        // Mod+Space       { switch-layout "next"; }
-        // Mod+Shift+Space { switch-layout "prev"; }
-
-        Print { screenshot; }
-        Ctrl+Print { screenshot-screen; }
-        Alt+Print { screenshot-window; }
-        Mod+Print hotkey-overlay-title="Screenshot + Annotate" { spawn "${lib.getExe pkgs.screenshot-annotate}"; }
-        Mod+Shift+Print hotkey-overlay-title="Screenshot OCR to Clipboard" { spawn "${lib.getExe pkgs.screenshot-ocr}"; }
-
-        // Applications such as remote-desktop clients and software KVM switches may
-        // request that niri stops processing the keyboard shortcuts defined here
-        // so they may, for example, forward the key presses as-is to a remote machine.
-        // It's a good idea to bind an escape hatch to toggle the inhibitor,
-        // so a buggy application can't hold your session hostage.
-        //
-        // The allow-inhibiting=false property can be applied to other binds as well,
-        // which ensures niri always processes them, even when an inhibitor is active.
-        Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
-
-        // The quit action will show a confirmation dialog to avoid accidental exits.
-        Mod+Shift+E { quit; }
-        Ctrl+Alt+Delete { quit; }
-
-        // Powers off the monitors. To turn them back on, do any input like
-        // moving the mouse or pressing any other key.
-        Mod+Shift+P { power-off-monitors; }
+      # Session; quitting asks for confirmation, and any input turns the monitors back on.
+      "Mod+Shift+E" = "quit";
+      "Ctrl+Alt+Delete" = "quit";
+      "Mod+Shift+P" = "power-off-monitors";
     }
-  ''
+    // directional directions "Mod" nav
+    // directional directions "Mod+Ctrl" move
+    // directional directions "Mod+Shift" focusMonitor
+    // directional directions "Mod+Shift+Ctrl" moveToMonitor
+    // directional workspaceDirections "Mod" focusWorkspace
+    // directional workspaceDirections "Mod+Ctrl" moveToWorkspace
+    // directional workspaceDirections "Mod+Shift" moveWorkspace
+    // directional wheelWorkspaces "Mod" (dir: cooldown (focusWorkspace dir))
+    // directional wheelWorkspaces "Mod+Ctrl" (dir: cooldown (moveToWorkspace dir))
+    // directional wheelColumns "Mod" nav
+    // directional wheelColumns "Mod+Ctrl" move
+    // workspaceBinds;
+}

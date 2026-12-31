@@ -61,7 +61,7 @@
 in {
   # Neither app has any transparency of its own, so their sidebars are made
   # see-through here and niri blurs whatever shows through them (see the window
-  # rules in modules/home/niri/includes/window-rules.kdl).
+  # rules in modules/home/niri/includes/window-rules.nix).
   #
   # The toplevel is cleared along with every widget that paints inside the
   # sidebar pane, then the pane itself is repainted translucent and the content
