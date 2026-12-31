@@ -1,0 +1,37 @@
+Fix the cava module drawing twice the configured bars with stereo = false.
+
+libcava multiplies the bar count by the number of input channels, so mono
+output draws the left and the right channel side by side instead of averaging
+them. Keep the configured count, and scale the values of both channels in
+audio_raw_fetch, which is what the larger count was needed for.
+
+The path holds the libcava revision, so this stops applying when waybar bumps
+it. Check then whether it is still needed.
+
+--- a/subprojects/cava-8d6e963db9cd29c2b3b5a5df1e46bb65c410f9cc/output/common.c
++++ b/subprojects/cava-8d6e963db9cd29c2b3b5a5df1e46bb65c410f9cc/output/common.c
+@@ -297,11 +297,6 @@
+         exit(EXIT_FAILURE);
+     }
+ 
+-    if (!prm->waveform) {
+-        audio_raw->number_of_bars =
+-            (audio_raw->number_of_bars / audio_raw->output_channels) * (*plan)->audio_channels;
+-    }
+-
+     // if the sample rate is unusual high or low, we need to adjust the input buffer size
+     // after the audio thread has started
+     if ((*plan)->input_buffer_size != audio->cava_buffer_size) {
+@@ -408,7 +403,11 @@
+                     struct cava_plan *plan) {
+ #endif
+     (void)plan;
+-    for (int n = 0; n < audio_raw->number_of_bars; n++) {
++    // cava_out holds every input channel, also when they are averaged to mono
++    int number_of_values = audio_raw->number_of_bars;
++    if (!prm->waveform)
++        number_of_values = number_of_values / audio_raw->output_channels * audio_raw->channels;
++    for (int n = 0; n < number_of_values; n++) {
+         if (!prm->waveform) {
+             audio_raw->cava_out[n] *= prm->sens;
+         } else {

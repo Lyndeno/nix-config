@@ -10,7 +10,7 @@
       inherit (osConfig.networking) hostName;
       inherit (osConfig.services) tailscale;
 
-      sensitivity = 10;
+      sensitivity = 5;
 
       framerate =
         if hostName == "morpheus"
