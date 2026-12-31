@@ -11,6 +11,7 @@
     flake.nixosModules.common
     flake.nixosModules.hydraCache
     flake.nixosModules.immich-public-proxy
+    flake.nixosModules.readme-screenshot
   ];
 
   networking.hostName = "oracle";
@@ -21,6 +22,7 @@
       - Tailscale exit node
       - acme-dns for auth.lyndeno.ca
       - Immich public share proxy at photos.lyndeno.ca
+      - README screenshot at screenshot.lyndeno.ca/niri.png
       - Auto-upgrades nightly from GitHub
     '';
   };

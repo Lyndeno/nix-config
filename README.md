@@ -41,6 +41,7 @@ VPS.
 - Tailscale exit node
 - acme-dns for auth.lyndeno.ca
 - Immich public share proxy at photos.lyndeno.ca
+- README screenshot at screenshot.lyndeno.ca/niri.png
 - Auto-upgrades nightly from GitHub
 
 ### trinity (`aarch64-linux`)
@@ -104,6 +105,7 @@ pubKeys.nix                       # SSH/Age public keys for hosts and users
 | `paperless` | Paperless-ngx document management with a Samba consumption share |
 | `plex` | Plex Media Server |
 | `postgresql` | PostgreSQL database server |
+| `readme-screenshot` | Serves the latest niri screenshot from Hydra publicly, for the README |
 | `secureboot` | Secure Boot via lanzaboote |
 | `server` | Server hardening: watchdog, no suspend, headless smartd mail alerts |
 | `stylix` | System-wide Stylix theming (matugen scheme, Sedona wallpaper) |
