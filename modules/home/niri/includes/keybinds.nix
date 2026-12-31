@@ -61,11 +61,17 @@
     lib.concatMapAttrs
     (dir: keys: lib.genAttrs' keys (key: lib.nameValuePair "${mods}+${key}" (action dir)))
     directions;
+  # Lets binds name an action that takes no arguments as a plain string.
+  expandActions = lib.mapAttrs (_: bind:
+    if lib.isString bind
+    then {${bind} = {};}
+    else bind);
 in {
   wayland.windowManager.niri.settings.binds =
+    expandActions
     {
       # Mod is Super on a TTY, and Alt when niri runs in a window.
-      "Mod+Shift+Slash".show-hotkey-overlay = {};
+      "Mod+Shift+Slash" = "show-hotkey-overlay";
 
       # Programs
       "Mod+T".spawn = "alacritty";
@@ -110,42 +116,42 @@ in {
         spawn-sh = "${lib.getExe pkgs.wl-mirror} $(niri msg --json focused-output | ${lib.getExe pkgs.jq} -r .name)";
       };
 
-      "Mod+Q".close-window = {};
+      "Mod+Q" = "close-window";
 
       # First and last column
-      "Mod+Home".focus-column-first = {};
-      "Mod+End".focus-column-last = {};
-      "Mod+Ctrl+Home".move-column-to-first = {};
-      "Mod+Ctrl+End".move-column-to-last = {};
+      "Mod+Home" = "focus-column-first";
+      "Mod+End" = "focus-column-last";
+      "Mod+Ctrl+Home" = "move-column-to-first";
+      "Mod+Ctrl+End" = "move-column-to-last";
 
       # Move the focused window in and out of a column.
-      "Mod+BracketLeft".consume-or-expel-window-left = {};
-      "Mod+BracketRight".consume-or-expel-window-right = {};
+      "Mod+BracketLeft" = "consume-or-expel-window-left";
+      "Mod+BracketRight" = "consume-or-expel-window-right";
 
       # Sizing
-      "Mod+R".switch-preset-column-width = {};
-      "Mod+Shift+R".switch-preset-window-height = {};
-      "Mod+Ctrl+R".reset-window-height = {};
+      "Mod+R" = "switch-preset-column-width";
+      "Mod+Shift+R" = "switch-preset-window-height";
+      "Mod+Ctrl+R" = "reset-window-height";
       "Mod+F".spawn = ["nfsm-cli" "maximize"];
-      "Mod+Alt+F".maximize-column = {};
+      "Mod+Alt+F" = "maximize-column";
       "Mod+Shift+F".spawn = "nfsm-cli";
       # Fill the space not taken up by other fully visible columns.
-      "Mod+Ctrl+F".expand-column-to-available-width = {};
-      "Mod+C".center-column = {};
+      "Mod+Ctrl+F" = "expand-column-to-available-width";
+      "Mod+C" = "center-column";
       "Mod+Minus".set-column-width = "-10%";
       "Mod+Equal".set-column-width = "+10%";
       "Mod+Shift+Minus".set-window-height = "-10%";
       "Mod+Shift+Equal".set-window-height = "+10%";
 
       # Floating and tabs
-      "Mod+V".toggle-window-floating = {};
-      "Mod+Shift+V".switch-focus-between-floating-and-tiling = {};
-      "Mod+W".toggle-column-tabbed-display = {};
+      "Mod+V" = "toggle-window-floating";
+      "Mod+Shift+V" = "switch-focus-between-floating-and-tiling";
+      "Mod+W" = "toggle-column-tabbed-display";
 
       # Screenshots
-      "Print".screenshot = {};
-      "Ctrl+Print".screenshot-screen = {};
-      "Alt+Print".screenshot-window = {};
+      "Print" = "screenshot";
+      "Ctrl+Print" = "screenshot-screen";
+      "Alt+Print" = "screenshot-window";
       "Mod+Print" = titled "Screenshot + Annotate" {spawn = lib.getExe pkgs.screenshot-annotate;};
       "Mod+Shift+Print" = titled "Screenshot OCR to Clipboard" {spawn = lib.getExe pkgs.screenshot-ocr;};
 
@@ -156,9 +162,9 @@ in {
       };
 
       # Session; quitting asks for confirmation, and any input turns the monitors back on.
-      "Mod+Shift+E".quit = {};
-      "Ctrl+Alt+Delete".quit = {};
-      "Mod+Shift+P".power-off-monitors = {};
+      "Mod+Shift+E" = "quit";
+      "Ctrl+Alt+Delete" = "quit";
+      "Mod+Shift+P" = "power-off-monitors";
     }
     // directional directions "Mod" nav
     // directional directions "Mod+Ctrl" move
