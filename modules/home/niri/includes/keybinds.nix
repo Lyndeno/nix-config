@@ -9,22 +9,16 @@
     "Mod+Ctrl+${toString i}".move-column-to-workspace = i;
   }) (lib.range 1 9));
 
-  titled = title: spawn: {
-    _props.hotkey-overlay-title = title;
-    inherit spawn;
-  };
+  titled = title: action: {_props.hotkey-overlay-title = title;} // action;
   # Works even when the session is locked.
-  locked = spawn: {
-    _props.allow-when-locked = true;
-    inherit spawn;
-  };
+  locked = action: {_props.allow-when-locked = true;} // action;
   # Limits how fast the wheel scrolls through workspaces.
   cooldown = action: {_props.cooldown-ms = 150;} // action;
 
-  volume = arg: locked [(lib.getExe pkgs.wob-volume) arg];
-  brightness = arg: locked [(lib.getExe pkgs.wob-brightness) arg];
-  player = arg: locked [(lib.getExe pkgs.playerctl) arg];
-  nav = dir: titled "Focus window ${dir}" [(lib.getExe pkgs.vim-niri-nav) dir];
+  volume = arg: locked {spawn = [(lib.getExe pkgs.wob-volume) arg];};
+  brightness = arg: locked {spawn = [(lib.getExe pkgs.wob-brightness) arg];};
+  player = arg: locked {spawn = [(lib.getExe pkgs.playerctl) arg];};
+  nav = dir: titled "Focus window ${dir}" {spawn = [(lib.getExe pkgs.vim-niri-nav) dir];};
   # Columns move sideways, and windows move up and down within them.
   move = dir: {
     "move-${
@@ -77,12 +71,12 @@ in {
       "Mod+D".spawn = "fuzzel";
       "Super+Alt+L".spawn = "lock-screen";
       "Mod+Slash".spawn = ["1password" "--quick-access"];
-      "Mod+E" = titled "Open Email" ["alacritty" "--class" "hover" "-e" "aerc"];
-      "Mod+Y" = titled "Clipboard History" (lib.getExe' pkgs.cliphist "cliphist-fuzzel-img");
-      "Mod+N" = titled "WiFi Menu" ["iwmenu" "--launcher" "fuzzel"];
-      "Mod+B" = titled "Bluetooth Menu" ["bzmenu" "--launcher" "fuzzel"];
-      "Mod+P" = titled "Sound Menu" ["pwmenu" "--launcher" "fuzzel"];
-      "Mod+A" = titled "Webcam Picker" "webcam-picker";
+      "Mod+E" = titled "Open Email" {spawn = ["alacritty" "--class" "hover" "-e" "aerc"];};
+      "Mod+Y" = titled "Clipboard History" {spawn = lib.getExe' pkgs.cliphist "cliphist-fuzzel-img";};
+      "Mod+N" = titled "WiFi Menu" {spawn = ["iwmenu" "--launcher" "fuzzel"];};
+      "Mod+B" = titled "Bluetooth Menu" {spawn = ["bzmenu" "--launcher" "fuzzel"];};
+      "Mod+P" = titled "Sound Menu" {spawn = ["pwmenu" "--launcher" "fuzzel"];};
+      "Mod+A" = titled "Webcam Picker" {spawn = "webcam-picker";};
 
       # Volume, brightness and media
       "XF86AudioRaiseVolume" = volume "up";
@@ -104,18 +98,9 @@ in {
       };
 
       # Casting
-      "Mod+M" = {
-        _props.hotkey-overlay-title = "Cast Focused Window";
-        set-dynamic-cast-window = {};
-      };
-      "Mod+Comma" = {
-        _props.hotkey-overlay-title = "Cast Focused Monitor";
-        set-dynamic-cast-monitor = {};
-      };
-      "Mod+Period" = {
-        _props.hotkey-overlay-title = "Clear Dynamic Cast";
-        clear-dynamic-cast-target = {};
-      };
+      "Mod+M" = titled "Cast Focused Window" {set-dynamic-cast-window = {};};
+      "Mod+Comma" = titled "Cast Focused Monitor" {set-dynamic-cast-monitor = {};};
+      "Mod+Period" = titled "Clear Dynamic Cast" {clear-dynamic-cast-target = {};};
       "Mod+O" = {
         _props = {
           repeat = false;
@@ -160,8 +145,8 @@ in {
       "Print".screenshot = {};
       "Ctrl+Print".screenshot-screen = {};
       "Alt+Print".screenshot-window = {};
-      "Mod+Print" = titled "Screenshot + Annotate" (lib.getExe pkgs.screenshot-annotate);
-      "Mod+Shift+Print" = titled "Screenshot OCR to Clipboard" (lib.getExe pkgs.screenshot-ocr);
+      "Mod+Print" = titled "Screenshot + Annotate" {spawn = lib.getExe pkgs.screenshot-annotate;};
+      "Mod+Shift+Print" = titled "Screenshot OCR to Clipboard" {spawn = lib.getExe pkgs.screenshot-ocr;};
 
       # Escape hatch for apps that inhibit shortcuts, such as remote desktops.
       "Mod+Escape" = {
