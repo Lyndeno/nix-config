@@ -107,6 +107,18 @@
             };
             mountpoint = "/var/lib/attic-storage";
           };
+          # Unfinished torrents arrive as scattered 16 KiB writes. The quota protects the other services on this pool.
+          "encrypt/services/torrents-incomplete" = {
+            type = "zfs_fs";
+            options = {
+              mountpoint = "legacy";
+              compression = "lz4";
+              recordsize = "16K";
+              atime = "off";
+              quota = "1T";
+            };
+            mountpoint = "/data/fastmirror/torrents-incomplete";
+          };
         };
       };
     };
