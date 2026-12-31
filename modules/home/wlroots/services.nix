@@ -1,11 +1,13 @@
 {
   lib,
   pkgs,
+  osConfig,
   ...
 }: {
   services = {
     batsignal = {
-      enable = true;
+      # Laptops set this, TODO: create a laptop option that is purpose built
+      enable = osConfig.services.upower.criticalPowerAction == "Hibernate";
       extraArgs = ["-p" "-i" "-c" "15" "-w" "30" "-f" "99"];
     };
     cliphist = {
