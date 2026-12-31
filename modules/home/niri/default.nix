@@ -31,24 +31,26 @@
 
   services = {
     hyprpaper.enable = true;
-    awww.enable = true;
     nfsm.enable = true;
   };
 
-  systemd.user.services.awww-client = {
+  # Blurred wallpaper behind niri's overview; hyprpaper draws the normal one.
+  systemd.user.services.swaybg = {
     Install.WantedBy = [config.wayland.systemd.target];
 
     Unit = {
       ConditionEnvironment = "WAYLAND_DISPLAY";
-      Description = "awww-client";
-      After = [config.wayland.systemd.target "awww.service"];
+      Description = "swaybg";
+      After = [config.wayland.systemd.target];
       PartOf = [config.wayland.systemd.target];
     };
 
     Service = {
       ExecStart = lib.escapeShellArgs [
-        (lib.getExe config.services.awww.package)
-        "img"
+        (lib.getExe pkgs.swaybg)
+        "--mode"
+        "fill"
+        "--image"
         pkgs.wallpaper.blurred.darken
       ];
       Restart = "on-failure";

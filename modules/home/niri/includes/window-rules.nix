@@ -112,7 +112,7 @@ in {
         block-out-from = "screencast";
       }
       {
-        match._props.namespace = "^awww-daemon$";
+        match._props.namespace = "^wallpaper$";
         place-within-backdrop = true;
       }
       {
