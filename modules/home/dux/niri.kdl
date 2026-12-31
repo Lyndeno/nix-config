@@ -1,0 +1,54 @@
+// Overrides the binds in modules/home/niri/includes/keybinds.nix whose
+// programs the shell replaces.
+binds {
+    Mod+D hotkey-overlay-title="Application Launcher" {
+        spawn "dms" "ipc" "call" "launcher" "toggle"
+    }
+    Mod+Y hotkey-overlay-title="Clipboard History" {
+        spawn "dms" "ipc" "call" "clipboard" "toggle"
+    }
+    Mod+S hotkey-overlay-title="Toggle Night Mode" allow-when-locked=true {
+        spawn "dms" "ipc" "call" "night" "toggle"
+    }
+    Super+Alt+L hotkey-overlay-title="Lock Screen" {
+        spawn "dms" "ipc" "call" "lock" "lock"
+    }
+    Mod+X hotkey-overlay-title="Control Center" {
+        spawn "dms" "ipc" "call" "control-center" "toggle"
+    }
+    Mod+Shift+X hotkey-overlay-title="Power Menu" {
+        spawn "dms" "ipc" "call" "powermenu" "toggle"
+    }
+    Mod+Shift+N hotkey-overlay-title="Notification Center" {
+        spawn "dms" "ipc" "call" "notifications" "toggle"
+    }
+    XF86AudioRaiseVolume allow-when-locked=true {
+        spawn "dms" "ipc" "call" "audio" "increment" "2"
+    }
+    XF86AudioLowerVolume allow-when-locked=true {
+        spawn "dms" "ipc" "call" "audio" "decrement" "2"
+    }
+    XF86AudioMute allow-when-locked=true {
+        spawn "dms" "ipc" "call" "audio" "mute"
+    }
+    XF86AudioMicMute allow-when-locked=true {
+        spawn "dms" "ipc" "call" "mic" "mute"
+    }
+    XF86MonBrightnessUp allow-when-locked=true {
+        spawn "dms" "ipc" "call" "brightness" "increment" "5" ""
+    }
+    XF86MonBrightnessDown allow-when-locked=true {
+        spawn "dms" "ipc" "call" "brightness" "decrement" "5" ""
+    }
+}
+layer-rule {
+    match namespace="^dms:"
+    background-effect {
+        xray false
+    }
+}
+layer-rule {
+    match namespace="^dms:notification-popup$"
+    match namespace="^dms:clipboard$"
+    block-out-from "screencast"
+}

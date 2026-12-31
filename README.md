@@ -80,6 +80,7 @@ pubKeys.nix                       # SSH/Age public keys for hosts and users
 | `calibre-web` | Calibre-Web ebook library server |
 | `common` | Base system shared by all hosts: Nix, security, systemd-networkd, Tailscale, hostMeta |
 | `desktop` | Desktop base: Wayland session, PipeWire audio, printing, firmware updates, mDNS |
+| `dux` | Dux Modular Shell on top of niri, replacing the wlroots bar and daemons |
 | `failure-notify` | E-mails a report when a systemd unit enters the failed state |
 | `firefly` | Firefly III personal finance manager |
 | `gaming` | Steam, Gamescope and gaming applications |
@@ -123,6 +124,7 @@ pubKeys.nix                       # SSH/Age public keys for hosts and users
 | `chromium` | Chromium extensions and open-in-mpv integration |
 | `desktop` | Desktop user apps (Firefox, Spotify) |
 | `development` | Developer tooling and language servers |
+| `dux` | Dux Modular Shell user config, themed by Stylix |
 | `email` | aerc email client with Fastmail JMAP |
 | `firefox` | Firefox browser with a declarative profile |
 | `lsanche` | Base user config: Git and SSH keys |

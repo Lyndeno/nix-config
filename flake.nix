@@ -173,6 +173,14 @@
       inputs.pre-commit-hooks-nix.follows = "";
     };
 
+    dux-shell = {
+      url = "github:duxlabs-dev/dux-shell/stable";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        flake-compat.follows = "";
+      };
+    };
+
     llm-agents = {
       url = "github:numtide/llm-agents.nix";
       inputs.nixpkgs.follows = "nixpkgs";
