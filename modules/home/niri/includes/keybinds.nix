@@ -24,7 +24,48 @@
   volume = arg: locked [(lib.getExe pkgs.wob-volume) arg];
   brightness = arg: locked [(lib.getExe pkgs.wob-brightness) arg];
   player = arg: locked [(lib.getExe pkgs.playerctl) arg];
-  nav = title: arg: titled title [(lib.getExe pkgs.vim-niri-nav) arg];
+  nav = dir: titled "Focus window ${dir}" [(lib.getExe pkgs.vim-niri-nav) dir];
+  # Columns move sideways, and windows move up and down within them.
+  move = dir: {
+    "move-${
+      if lib.elem dir ["left" "right"]
+      then "column"
+      else "window"
+    }-${dir}" = {};
+  };
+  # A niri action that ends in a direction.
+  towards = name: dir: {"${name}-${dir}" = {};};
+  focusMonitor = towards "focus-monitor";
+  moveToMonitor = towards "move-column-to-monitor";
+  focusWorkspace = towards "focus-workspace";
+  moveToWorkspace = towards "move-column-to-workspace";
+  moveWorkspace = towards "move-workspace";
+
+  directions = {
+    left = ["Left" "H"];
+    down = ["Down" "J"];
+    up = ["Up" "K"];
+    right = ["Right" "L"];
+  };
+  workspaceDirections = {
+    down = ["Page_Down" "U"];
+    up = ["Page_Up" "I"];
+  };
+  # Wheel direction follows the natural-scroll setting.
+  wheelWorkspaces = {
+    down = ["WheelScrollDown"];
+    up = ["WheelScrollUp"];
+  };
+  # Shift scrolls horizontally, as it does in most applications.
+  wheelColumns = {
+    left = ["WheelScrollLeft" "Shift+WheelScrollUp"];
+    right = ["WheelScrollRight" "Shift+WheelScrollDown"];
+  };
+  # Binds the keys of every direction, held with the given modifiers.
+  directional = directions: mods: action:
+    lib.concatMapAttrs
+    (dir: keys: lib.genAttrs' keys (key: lib.nameValuePair "${mods}+${key}" (action dir)))
+    directions;
 in {
   wayland.windowManager.niri.settings.binds =
     {
@@ -85,76 +126,11 @@ in {
 
       "Mod+Q".close-window = {};
 
-      # Focus
-      "Mod+Left" = nav "Focus window left" "left";
-      "Mod+Down" = nav "Focus window below" "down";
-      "Mod+Up" = nav "Focus window up" "up";
-      "Mod+Right" = nav "Focus window right" "right";
-      "Mod+H" = nav "Focus window left" "left";
-      "Mod+J" = nav "Focus window below" "down";
-      "Mod+K" = nav "Focus window up" "up";
-      "Mod+L" = nav "Focus window right" "right";
+      # First and last column
       "Mod+Home".focus-column-first = {};
       "Mod+End".focus-column-last = {};
-
-      # Move windows and columns
-      "Mod+Ctrl+Left".move-column-left = {};
-      "Mod+Ctrl+Down".move-window-down = {};
-      "Mod+Ctrl+Up".move-window-up = {};
-      "Mod+Ctrl+Right".move-column-right = {};
-      "Mod+Ctrl+H".move-column-left = {};
-      "Mod+Ctrl+J".move-window-down = {};
-      "Mod+Ctrl+K".move-window-up = {};
-      "Mod+Ctrl+L".move-column-right = {};
       "Mod+Ctrl+Home".move-column-to-first = {};
       "Mod+Ctrl+End".move-column-to-last = {};
-
-      # Monitors
-      "Mod+Shift+Left".focus-monitor-left = {};
-      "Mod+Shift+Down".focus-monitor-down = {};
-      "Mod+Shift+Up".focus-monitor-up = {};
-      "Mod+Shift+Right".focus-monitor-right = {};
-      "Mod+Shift+H".focus-monitor-left = {};
-      "Mod+Shift+J".focus-monitor-down = {};
-      "Mod+Shift+K".focus-monitor-up = {};
-      "Mod+Shift+L".focus-monitor-right = {};
-      "Mod+Shift+Ctrl+Left".move-column-to-monitor-left = {};
-      "Mod+Shift+Ctrl+Down".move-column-to-monitor-down = {};
-      "Mod+Shift+Ctrl+Up".move-column-to-monitor-up = {};
-      "Mod+Shift+Ctrl+Right".move-column-to-monitor-right = {};
-      "Mod+Shift+Ctrl+H".move-column-to-monitor-left = {};
-      "Mod+Shift+Ctrl+J".move-column-to-monitor-down = {};
-      "Mod+Shift+Ctrl+K".move-column-to-monitor-up = {};
-      "Mod+Shift+Ctrl+L".move-column-to-monitor-right = {};
-
-      # Workspaces
-      "Mod+Page_Down".focus-workspace-down = {};
-      "Mod+Page_Up".focus-workspace-up = {};
-      "Mod+U".focus-workspace-down = {};
-      "Mod+I".focus-workspace-up = {};
-      "Mod+Ctrl+Page_Down".move-column-to-workspace-down = {};
-      "Mod+Ctrl+Page_Up".move-column-to-workspace-up = {};
-      "Mod+Ctrl+U".move-column-to-workspace-down = {};
-      "Mod+Ctrl+I".move-column-to-workspace-up = {};
-      "Mod+Shift+Page_Down".move-workspace-down = {};
-      "Mod+Shift+Page_Up".move-workspace-up = {};
-      "Mod+Shift+U".move-workspace-down = {};
-      "Mod+Shift+I".move-workspace-up = {};
-
-      # Mouse wheel; direction follows the natural-scroll setting.
-      "Mod+WheelScrollDown" = cooldown {focus-workspace-down = {};};
-      "Mod+WheelScrollUp" = cooldown {focus-workspace-up = {};};
-      "Mod+Ctrl+WheelScrollDown" = cooldown {move-column-to-workspace-down = {};};
-      "Mod+Ctrl+WheelScrollUp" = cooldown {move-column-to-workspace-up = {};};
-      "Mod+WheelScrollRight".focus-column-right = {};
-      "Mod+WheelScrollLeft".focus-column-left = {};
-      "Mod+Ctrl+WheelScrollRight".move-column-right = {};
-      "Mod+Ctrl+WheelScrollLeft".move-column-left = {};
-      # Shift scrolls horizontally, as it does in most applications.
-      "Mod+Shift+WheelScrollDown".focus-column-right = {};
-      "Mod+Shift+WheelScrollUp".focus-column-left = {};
-      "Mod+Ctrl+Shift+WheelScrollDown".move-column-right = {};
-      "Mod+Ctrl+Shift+WheelScrollUp".move-column-left = {};
 
       # Move the focused window in and out of a column.
       "Mod+BracketLeft".consume-or-expel-window-left = {};
@@ -198,5 +174,16 @@ in {
       "Ctrl+Alt+Delete".quit = {};
       "Mod+Shift+P".power-off-monitors = {};
     }
+    // directional directions "Mod" nav
+    // directional directions "Mod+Ctrl" move
+    // directional directions "Mod+Shift" focusMonitor
+    // directional directions "Mod+Shift+Ctrl" moveToMonitor
+    // directional workspaceDirections "Mod" focusWorkspace
+    // directional workspaceDirections "Mod+Ctrl" moveToWorkspace
+    // directional workspaceDirections "Mod+Shift" moveWorkspace
+    // directional wheelWorkspaces "Mod" (dir: cooldown (focusWorkspace dir))
+    // directional wheelWorkspaces "Mod+Ctrl" (dir: cooldown (moveToWorkspace dir))
+    // directional wheelColumns "Mod" nav
+    // directional wheelColumns "Mod+Ctrl" move
     // workspaceBinds;
 }
