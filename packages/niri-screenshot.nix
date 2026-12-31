@@ -1,6 +1,5 @@
-# Boots the niri desktop in a VM and takes the README screenshot. There is no
-# drift check, since the clock and system stats differ on every run. Refresh with:
-#   install -m 644 "$(nix build --no-link --print-out-paths .#niri-screenshot)/screenshot.png" screenshot.png
+# Boots the niri desktop in a VM and takes the README screenshot. Hydra builds it
+# and modules/nixos/readme-screenshot publishes the latest one from master.
 {
   flake,
   inputs,
