@@ -13,6 +13,7 @@
     virtualisation
     desktop
     niri
+    dux
     secureboot
     laptop
     hydraCache
