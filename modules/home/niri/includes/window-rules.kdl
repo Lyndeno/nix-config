@@ -139,6 +139,8 @@ layer-rule {
 layer-rule {
     match layer="top"
     match layer="overlay"
+    // Dux requests its own blur, shaped to what it draws.
+    exclude namespace="^dms:"
     background-effect {
         blur true
         xray false
