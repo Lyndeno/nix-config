@@ -1,6 +1,6 @@
 # Boots the niri desktop in a VM and takes the README screenshot. There is no
 # drift check, since the clock and system stats differ on every run. Refresh with:
-#   install -m 644 "$(nix build --no-link --print-out-paths .#niri-screenshot)" screenshot.png
+#   install -m 644 "$(nix build --no-link --print-out-paths .#niri-screenshot)/screenshot.png" screenshot.png
 {
   flake,
   inputs,
@@ -170,8 +170,13 @@
     '';
   };
 in
-  pkgs.runCommand "niri-screenshot.png" {
+  pkgs.runCommand "niri-screenshot" {
     passthru = {inherit test;};
     meta.description = "Screenshot of the niri desktop for the README, taken in a VM";
     meta.platforms = ["x86_64-linux"];
-  } "cp ${test}/screenshot.png $out"
+  } ''
+    mkdir -p $out/nix-support
+    cp ${test}/screenshot.png $out/
+    # Lists the picture as a download on the Hydra build page.
+    echo "file png $out/screenshot.png" > $out/nix-support/hydra-build-products
+  ''
