@@ -18,6 +18,7 @@
   volume = arg: locked {spawn = [(lib.getExe pkgs.wob-volume) arg];};
   brightness = arg: locked {spawn = [(lib.getExe pkgs.wob-brightness) arg];};
   player = arg: locked {spawn = [(lib.getExe pkgs.playerctl) arg];};
+  menu = name: cmd: titled "${name} Menu" {spawn = [cmd "--launcher" "fuzzel"];};
   nav = dir: titled "Focus window ${dir}" {spawn = [(lib.getExe pkgs.vim-niri-nav) dir];};
   # Columns move sideways, and windows move up and down within them.
   move = dir: {
@@ -73,9 +74,9 @@ in {
       "Mod+Slash".spawn = ["1password" "--quick-access"];
       "Mod+E" = titled "Open Email" {spawn = ["alacritty" "--class" "hover" "-e" "aerc"];};
       "Mod+Y" = titled "Clipboard History" {spawn = lib.getExe' pkgs.cliphist "cliphist-fuzzel-img";};
-      "Mod+N" = titled "WiFi Menu" {spawn = ["iwmenu" "--launcher" "fuzzel"];};
-      "Mod+B" = titled "Bluetooth Menu" {spawn = ["bzmenu" "--launcher" "fuzzel"];};
-      "Mod+P" = titled "Sound Menu" {spawn = ["pwmenu" "--launcher" "fuzzel"];};
+      "Mod+N" = menu "WiFi" "iwmenu";
+      "Mod+B" = menu "Bluetooth" "bzmenu";
+      "Mod+P" = menu "Sound" "pwmenu";
       "Mod+A" = titled "Webcam Picker" {spawn = "webcam-picker";};
 
       # Volume, brightness and media
