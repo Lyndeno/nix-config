@@ -96,6 +96,8 @@
             hyprpaper.enable = lib.mkForce false;
             swayidle.enable = lib.mkForce false;
             wlsunset.enable = lib.mkForce false;
+            # The maximum, so it is still up for the screenshot.
+            wob.settings."".timeout = 10000;
           };
           # Only what shows; 1Password would open a welcome tab on first run.
           programs.firefox.profiles.${user}.extensions.packages =
@@ -165,6 +167,10 @@
       machine.sleep(20)
       machine.send_chars("ironfetch\n")
       machine.sleep(15)
+      niri('action spawn -- ${pkgs.lib.getExe pkgs.libnotify} "Screenshot" "Taken in a NixOS VM"')
+      for _ in range(3):
+          machine.send_key("volumeup")
+      machine.sleep(5)
       machine.screenshot("screenshot")
     '';
   };
