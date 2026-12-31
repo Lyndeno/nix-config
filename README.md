@@ -3,7 +3,7 @@
 My personal NixOS configuration, managed as a Nix flake using the [Blueprint](https://github.com/numtide/blueprint) framework.
 
 <p align="center">
-  <img src="screenshot.png" alt="Screenshot" />
+  <img src="https://screenshot.lyndeno.ca/niri.png" alt="Screenshot" />
 </p>
 
 > The **Hosts**, **NixOS Modules**, **Home Manager Modules**, and **Packages**
