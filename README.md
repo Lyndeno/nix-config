@@ -40,6 +40,7 @@ VPS.
 
 - Tailscale exit node
 - acme-dns for auth.lyndeno.ca
+- Immich public share proxy at photos.lyndeno.ca
 - Auto-upgrades nightly from GitHub
 
 ### trinity (`aarch64-linux`)
@@ -89,6 +90,7 @@ pubKeys.nix                       # SSH/Age public keys for hosts and users
 | `hydra` | Hydra continuous-integration server |
 | `hydraCache` | Substitutes builds from the lyndeno Attic cache |
 | `immich` | Immich photo library with a daily RAW/JPG stacking job |
+| `immich-public-proxy` | Public proxy for Immich share links, backed by Immich over Tailscale |
 | `kanidm` | Kanidm identity provider (OIDC/passkeys) for local services |
 | `laptop` | Laptop power management: suspend-then-hibernate, iwd, geolocated timezone |
 | `llama-swap` | llama-swap: on-demand model swapping in front of llama.cpp (Vulkan) |
