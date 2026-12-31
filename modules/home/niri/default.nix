@@ -7,22 +7,28 @@
   config,
   pkgs,
   lib,
+  osConfig,
   ...
 }: {
   imports = [
     flake.homeModules.wlroots
     inputs.nfsm-flake.homeModules.default
-    ./includes.nix
+    ./includes/base.nix
+    ./includes/input.nix
+    ./includes/layout.nix
+    ./includes/window-rules.nix
+    ./includes/keybinds.nix
   ];
 
   config = {
-    programs.niri.includeFiles = [
-      ./includes/base.kdl
-      ./includes/input.kdl
-      ./includes/layout.nix
-      ./includes/window-rules.kdl
-      ./includes/keybinds.nix
-    ];
+    wayland.windowManager.niri = {
+      enable = true;
+      inherit (osConfig.programs.niri) package;
+      # The NixOS module already provides these.
+      systemd.enable = false;
+      portalPackage = null;
+      xwaylandSatellitePackage = null;
+    };
 
     services.hyprpaper.enable = true;
 
